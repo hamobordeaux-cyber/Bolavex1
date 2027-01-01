@@ -3,6 +3,12 @@ compatibility_date = "2026-01-01"
 pages_build_output_dir = "dist"
 
 # Configure secrets via Cloudflare Pages Dashboard or CLI:
-#   npx wrangler pages secret put FOOTBALL_DATA_TOKEN
-#   npx wrangler pages secret put GEMINI_API_KEY
-#   npx wrangler pages secret put ADMIN_API_SECRET
+#   Recommended (free 100 req/day, includes lineups/events/stats/live minutes):
+#     API_FOOTBALL_KEY
+#   Optional override ("api-football" or "football-data"):
+#     SPORTS_PROVIDER
+#   Fallback provider:
+#     FOOTBALL_DATA_TOKEN
+#   AI & Admin:
+#     GEMINI_API_KEY
+#     ADMIN_API_SECRET

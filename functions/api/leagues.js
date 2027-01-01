@@ -1,4 +1,4 @@
-import { getCompetitions } from '../_provider/football-data.js';
+import { getCompetitions } from '../_provider/index.js';
 import { json, errorJson, handleOptions } from '../_lib/http.js';
 
 export async function onRequestOptions() {
