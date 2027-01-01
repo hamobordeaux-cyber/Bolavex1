@@ -127,11 +127,20 @@ export function mapMatch(raw) {
   };
 }
 
+function nextDayKey(dayKey) {
+  const m = String(dayKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return dayKey;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export async function getMatches(env, dayKey, competitionCodes) {
   const params = new URLSearchParams();
   if (dayKey) {
+    // football-data.org v4 treats dateTo as exclusive, so dateFrom=D&dateTo=D returns [].
     params.set('dateFrom', dayKey);
-    params.set('dateTo', dayKey);
+    params.set('dateTo', nextDayKey(dayKey));
   }
   if (competitionCodes) {
     params.set('competitions', competitionCodes);
