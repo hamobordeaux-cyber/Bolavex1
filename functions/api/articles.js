@@ -1,7 +1,7 @@
 import { json, errorJson, handleOptions } from '../_lib/http.js';
 
-// Firestore REST read endpoint for published articles (project: bolavex-dev).
-const FIRESTORE_PROJECT = 'bolavex-dev';
+// Firestore REST read endpoint for published articles (project: bolavex-dev-722d4).
+const FIRESTORE_PROJECT = 'bolavex-dev-722d4';
 
 export async function onRequestOptions() {
   return handleOptions();

@@ -1,7 +1,7 @@
 import { json, errorJson, handleOptions } from '../../_lib/http.js';
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
-const FIRESTORE_PROJECT = 'bolavex-dev';
+const FIRESTORE_PROJECT = 'bolavex-dev-722d4';
 
 const ALLOWED_TOPICS = {
   player: {

@@ -8,7 +8,7 @@
 //    (never expires after 1h) and saves automatically to Firestore.
 
 const GEMINI_MODEL = 'gemini-2.5-flash';
-const FIRESTORE_PROJECT = 'bolavex-dev';
+const FIRESTORE_PROJECT = 'bolavex-dev-722d4';
 const DEFAULT_COMPETITIONS = ['PL', 'PD', 'CL', 'FL1', 'SA', 'BL1'];
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
 

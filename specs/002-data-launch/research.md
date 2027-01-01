@@ -27,7 +27,7 @@
 - **Editorial guardrail:** Drafts return `reviewRequired: true` and must pass human review / fact-checking before publication.
 
 ## Cloud Sync (Client-Side Public Config)
-- **Project:** Firebase `bolavex-dev`
+- **Project:** Firebase `bolavex-dev-722d4`
 - **Usage:** Public web `firebaseConfig` in frontend only; Firestore access restricted by `firebase/firestore.rules`.
 - **Fallback:** Local storage / in-memory fallback when offline or unconfigured.
 
