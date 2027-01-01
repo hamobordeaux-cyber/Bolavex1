@@ -1,26 +1,33 @@
 #!/usr/bin/env node
 // Automated BolaVex News & Image Publisher (Node 22, zero dependencies).
 // Runs via GitHub Actions every 6 hours (or manually via workflow_dispatch):
-// 1. Queries football-data.org free tier for top scorers context.
-// 2. Calls Gemini (gemini-2.5-flash) with Google Search grounding to find
-//    ONE fresh, verified football story (club/player focus, NOT match reports)
-//    and writes professional articles in FR & EN.
-// 3. Attempts to generate an editorial cover image via Imagen 3 and saves it
-//    under dist/images/news/<id>.png (served free on Cloudflare Pages CDN).
-//    Falls back gracefully to the branded BolaVex gradient if quota is unavailable.
-// 4. Saves both articles directly to Firestore (bolavex-dev-722d4/articles).
+// 1. Fetches real, fresh football news headlines from public RSS feeds
+//    (BBC Sport Football + Sky Sports Football) + top scorers from football-data.org.
+// 2. Calls Gemini with Google Search grounding first; if quota (429) prevents
+//    Search grounding on a free-tier key, automatically falls back to Gemini
+//    grounded strictly in the live RSS headlines + football-data.org stats.
+// 3. Attempts cover image generation via Imagen 3 (graceful fallback if no quota).
+// 4. Saves both FR & EN articles directly to Firestore (bolavex-dev-722d4/articles).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { webcrypto } from 'node:crypto';
 
 const cryptoImpl = globalThis.crypto || webcrypto;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODELS = [
+  process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+];
 const IMAGEN_MODEL = process.env.IMAGEN_MODEL || 'imagen-3.0-generate-002';
 const FIRESTORE_PROJECT = process.env.FIRESTORE_PROJECT || 'bolavex-dev-722d4';
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://bolavex1.pages.dev').replace(/\/$/, '');
 const DEFAULT_COMPETITIONS = ['PL', 'PD', 'CL', 'FL1', 'SA', 'BL1'];
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
+const RSS_FEEDS = [
+  'https://feeds.bbci.co.uk/sport/football/rss.xml',
+  'https://www.espn.com/espn/rss/soccer/news',
+];
 
 function parseJsonBlock(text) {
   const cleaned = String(text || '')
@@ -44,6 +51,17 @@ function slugify(input) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'news';
+}
+
+function decodeXml(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
 }
 
 function base64UrlEncode(input) {
@@ -124,45 +142,116 @@ async function fetchTopContext() {
   }
 }
 
-async function generateGroundedArticle(apiKey, lang, context) {
-  const prompt = lang === 'en'
-    ? [
-        'Use Google Search to find ONE fresh, verified football news story or trending topic about a major European/world club or star player (NOT a match report).',
-        'Write a professional, engaging exclusive editorial article in English grounded strictly in verified search results.',
-        'Break "body" into 3-4 clean paragraphs separated by blank lines (\\n\\n).',
-        'Include a descriptive "image_prompt" (safe editorial sports illustration, stadium atmosphere, no copyrighted logos/watermarks/real faces) and "source_urls" array.',
-        'Return JSON ONLY with keys: "title", "lead", "body", "tags", "topic" ("player"|"team"|"news"), "image_prompt", "source_urls".',
-        context ? `\nOptional stats context:\n${context}` : '',
-      ].join('\n')
-    : [
-        'Utilise la recherche Google pour trouver UNE actualité football récente et vérifiée sur un grand club européen/mondial ou un joueur vedette (PAS un résumé de match).',
-        'Rédige un article éditorial exclusif et professionnel en français strictement basé sur les résultats vérifiés.',
-        'Découpe "body" en 3 à 4 paragraphes clairs séparés par une ligne vide (\\n\\n).',
-        'Inclus un champ "image_prompt" en anglais (illustration éditoriale sportive, ambiance stade, sans logos protégés ni filigranes ni visages réels) et "source_urls".',
-        'Retourne UNIQUEMENT un JSON valide avec les clés : "title", "lead", "body", "tags", "topic" ("player"|"team"|"news"), "image_prompt", "source_urls".',
-        context ? `\nContexte stats optionnel :\n${context}` : '',
-      ].join('\n');
+async function fetchLatestRssItems() {
+  const items = [];
+  for (const feedUrl of RSS_FEEDS) {
+    try {
+      const res = await fetch(feedUrl, { headers: { accept: 'application/rss+xml, text/xml, */*' } });
+      if (!res.ok) continue;
+      const xml = await res.text();
+      const blocks = xml.match(/<item[\s\S]*?<\/item>/gi) || [];
+      for (const b of blocks.slice(0, 6)) {
+        const title = decodeXml((b.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+        const link = decodeXml((b.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || [])[1] || '');
+        const desc = decodeXml((b.match(/<description[^>]*>([\s\S]*?)<\/description>/i) || [])[1] || '');
+        const img = (b.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i) || [])[1]
+          || (b.match(/<enclosure[^>]+url=["']([^"']+)["']/i) || [])[1]
+          || '';
+        if (title && link) items.push({ title, link, desc, img });
+      }
+    } catch { /* ignore individual feed error */ }
+  }
+  return items;
+}
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+async function callGemini(apiKey, model, prompt, useSearch) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const body = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.35,
+      maxOutputTokens: 1400,
+      ...(useSearch ? {} : { responseMimeType: 'application/json' }),
+    },
+    ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
+  };
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      tools: [{ google_search: {} }],
-      generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 1400,
-      },
-    }),
+    body: JSON.stringify(body),
   });
-
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini error ${res.status}: ${errText.slice(0, 240)}`);
+    const err = new Error(`Gemini ${model} (${useSearch ? 'search' : 'standard'}) HTTP ${res.status}: ${errText.slice(0, 220)}`);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+function buildPrompt(lang, context, rssItems) {
+  const newsBlock = rssItems.length
+    ? rssItems.slice(0, 8).map((it, i) => `${i + 1}. ${it.title}\n   Summary: ${it.desc}\n   URL: ${it.link}`).join('\n')
+    : '';
+
+  if (lang === 'en') {
+    return [
+      'You are a senior football journalist for BolaVex.',
+      newsBlock
+        ? 'Pick ONE compelling, verified football story from the latest headlines below (prefer club/player news over simple match scores) and write an original, professional editorial article in English.'
+        : 'Use Google Search to find ONE fresh, verified football news story about a major club or star player (NOT a match report) and write an original editorial article in English.',
+      'Strict rule: rely ONLY on verified facts provided/found. Never invent quotes, fees, or unverified rumors.',
+      'Split "body" into 3-4 clean paragraphs separated by blank lines (\\n\\n).',
+      'Return JSON ONLY with keys: "title", "lead", "body", "tags", "topic" ("player"|"team"|"news"), "image_prompt", "source_urls".',
+      newsBlock ? `\nLatest verified headlines:\n${newsBlock}` : '',
+      context ? `\nOptional stats context:\n${context}` : '',
+    ].join('\n');
+  }
+  return [
+    'Tu es un journaliste football senior pour BolaVex.',
+    newsBlock
+      ? 'Choisis UNE actualité football récente et vérifiée parmi les titres ci-dessous (privilégie les dossiers clubs/joueurs plutôt qu’un simple score) et rédige un article éditorial original et professionnel en français.'
+      : 'Utilise la recherche Google pour trouver UNE actualité football récente et vérifiée sur un grand club ou joueur vedette (PAS un résumé de match) et rédige un article éditorial original en français.',
+    'Règle stricte : appuie-toi UNIQUEMENT sur les faits vérifiés. N’invente jamais de citations, montants ou rumeurs non vérifiées.',
+    'Découpe "body" en 3 à 4 paragraphes clairs séparés par une ligne vide (\\n\\n).',
+    'Retourne UNIQUEMENT un JSON valide avec les clés : "title", "lead", "body", "tags", "topic" ("player"|"team"|"news"), "image_prompt", "source_urls".',
+    newsBlock ? `\nDernières actualités vérifiées :\n${newsBlock}` : '',
+    context ? `\nContexte stats optionnel :\n${context}` : '',
+  ].join('\n');
+}
+
+async function generateGroundedArticle(apiKey, lang, context, rssItems) {
+  const promptWithSearch = buildPrompt(lang, context, []);
+  const promptWithRss = buildPrompt(lang, context, rssItems);
+
+  let payload = null;
+  let lastError = null;
+
+  // 1) Try grounded Google Search with primary model first.
+  try {
+    payload = await callGemini(apiKey, GEMINI_MODELS[0], promptWithSearch, true);
+    console.log(`Generated ${lang} via ${GEMINI_MODELS[0]} + google_search`);
+  } catch (err) {
+    lastError = err;
+    console.warn(`Search grounding unavailable (${err.status || 'err'}), falling back to live RSS headlines...`);
   }
 
-  const payload = await res.json();
+  // 2) Fallback: Gemini models grounded in live verified RSS headlines (works on free tier).
+  if (!payload) {
+    for (const model of GEMINI_MODELS) {
+      try {
+        payload = await callGemini(apiKey, model, promptWithRss, false);
+        console.log(`Generated ${lang} via ${model} + live RSS`);
+        break;
+      } catch (err) {
+        lastError = err;
+        console.warn(`Model ${model} failed: ${err.message}`);
+      }
+    }
+  }
+
+  if (!payload) throw lastError || new Error(`All Gemini models failed for ${lang}`);
+
   const raw = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   const groundingChunks = payload?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
   const groundedUrls = groundingChunks.map((c) => c?.web?.uri).filter(Boolean);
@@ -176,9 +265,10 @@ async function generateGroundedArticle(apiKey, lang, context) {
     : String(parsed.body).split(/\n{2,}|\n/).map((p) => p.trim()).filter(Boolean);
 
   const lead = String(parsed.lead || parsed.excerpt || paragraphs[0] || '').trim();
+  const fallbackUrls = rssItems.slice(0, 2).map((i) => i.link).filter(Boolean);
   const sourceUrls = Array.isArray(parsed.source_urls) && parsed.source_urls.length
     ? parsed.source_urls.map(String)
-    : groundedUrls.slice(0, 4);
+    : (groundedUrls.length ? groundedUrls.slice(0, 4) : fallbackUrls);
 
   return {
     lang,
@@ -196,37 +286,38 @@ async function generateGroundedArticle(apiKey, lang, context) {
   };
 }
 
-async function generateCoverImage(apiKey, imagePrompt, fileSlug) {
-  if (!imagePrompt) return '';
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGEN_MODEL}:predict?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        instances: [{ prompt: `${imagePrompt}, modern editorial sports magazine cover art, dramatic stadium lighting, no text, no watermark` }],
-        parameters: { sampleCount: 1, aspectRatio: '16:9' },
-      }),
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.warn(`Imagen skipped (${res.status}): ${errText.slice(0, 160)}`);
-      return '';
+async function generateCoverImage(apiKey, imagePrompt, fileSlug, rssItems) {
+  if (imagePrompt) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGEN_MODEL}:predict?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          instances: [{ prompt: `${imagePrompt}, modern editorial sports magazine cover art, dramatic stadium lighting, no text, no watermark` }],
+          parameters: { sampleCount: 1, aspectRatio: '16:9' },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+        if (b64) {
+          const outDir = path.join(process.cwd(), 'dist', 'images', 'news');
+          fs.mkdirSync(outDir, { recursive: true });
+          const fileName = `${fileSlug}.png`;
+          fs.writeFileSync(path.join(outDir, fileName), Buffer.from(b64, 'base64'));
+          console.log(`Generated cover image: dist/images/news/${fileName}`);
+          return `${SITE_ORIGIN}/images/news/${fileName}`;
+        }
+      } else {
+        console.warn(`Imagen skipped (${res.status}), checking RSS editorial image...`);
+      }
+    } catch (err) {
+      console.warn('Image generation skipped:', err.message);
     }
-    const data = await res.json();
-    const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
-    if (!b64) return '';
-
-    const outDir = path.join(process.cwd(), 'dist', 'images', 'news');
-    fs.mkdirSync(outDir, { recursive: true });
-    const fileName = `${fileSlug}.png`;
-    fs.writeFileSync(path.join(outDir, fileName), Buffer.from(b64, 'base64'));
-    console.log(`Generated cover image: dist/images/news/${fileName}`);
-    return `${SITE_ORIGIN}/images/news/${fileName}`;
-  } catch (err) {
-    console.warn('Image generation skipped:', err.message);
-    return '';
   }
+  const rssImg = (rssItems || []).find((i) => i.img && /^https:\/\//.test(i.img));
+  return rssImg ? rssImg.img : '';
 }
 
 async function saveArticleToFirestore(accessToken, article) {
@@ -268,14 +359,15 @@ async function main() {
   if (!apiKey) throw new Error('GEMINI_API_KEY secret is missing');
 
   const accessToken = await getFirestoreAccessToken();
-  const context = await fetchTopContext();
+  const [context, rssItems] = await Promise.all([fetchTopContext(), fetchLatestRssItems()]);
+  console.log(`Fetched ${rssItems.length} live RSS headlines`);
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 
   let sharedImageUrl = '';
   for (const lang of ['fr', 'en']) {
-    const article = await generateGroundedArticle(apiKey, lang, context);
+    const article = await generateGroundedArticle(apiKey, lang, context, rssItems);
     if (!sharedImageUrl) {
-      sharedImageUrl = await generateCoverImage(apiKey, article.image_prompt, `${stamp}-${slugify(article.title)}`);
+      sharedImageUrl = await generateCoverImage(apiKey, article.image_prompt, `${stamp}-${slugify(article.title)}`, rssItems);
     }
     article.image_url = sharedImageUrl;
     await saveArticleToFirestore(accessToken, article);
