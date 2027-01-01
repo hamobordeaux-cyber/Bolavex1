@@ -1,0 +1,42 @@
+name: BolaVex Auto-News (Gemini)
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate and publish FR/EN articles with Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIRESTORE_PROJECT: bolavex-dev-722d4
+          SITE_ORIGIN: https://bolavex1.pages.dev
+        run: node scripts/auto-news.mjs
+
+      - name: Commit generated cover images (if any)
+        run: |
+          if [ -d dist/images/news ] && [ -n "$(git status --porcelain dist/images/news)" ]; then
+            git config user.name "bolavex-bot"
+            git config user.email "bot@bolavex.local"
+            git add dist/images/news
+            git commit -m "chore(news): add generated cover images"
+            git push
+          else
+            echo "No new cover images to commit."
+          fi

@@ -2211,9 +2211,19 @@ BV.register('article', (id) => {
       const toast = BV.h('div', { class: 'art-toast', 'aria-live': 'polite' });
       const postText = buildPost(art);
 
-      const cover = BV.h('div', { class: 'art-hero nw-cover nw-cover-1', 'aria-hidden': 'true' },
-        BV.h('div', { class: 'nw-pitch-ring' }, BV.h('span', { class: 'nw-pitch-ball' }))
-      );
+      const imgSrc = art.cover_image || art.image_url || '';
+      const cover = imgSrc
+        ? BV.h('div', { class: 'art-hero nw-cover nw-cover-1', style: 'overflow:hidden;padding:0;' },
+          BV.h('img', {
+            src: imgSrc,
+            alt: art.title || '',
+            style: 'width:100%;height:100%;object-fit:cover;display:block;',
+            onError(e) { e.target.style.display = 'none'; },
+          })
+        )
+        : BV.h('div', { class: 'art-hero nw-cover nw-cover-1', 'aria-hidden': 'true' },
+          BV.h('div', { class: 'nw-pitch-ring' }, BV.h('span', { class: 'nw-pitch-ball' }))
+        );
 
       const relBox = related.length
         ? BV.h('section', null,
@@ -2224,13 +2234,32 @@ BV.register('article', (id) => {
         )
         : null;
 
+      const bodyParagraphs = Array.isArray(art.body)
+        ? art.body
+        : String(art.body || '').split(/\n+/).map((p) => p.trim()).filter(Boolean);
+
+      const sourceUrls = Array.isArray(art.source_urls) ? art.source_urls.filter(Boolean) : [];
+      const sourceEl = sourceUrls.length
+        ? BV.h('div', { class: 'art-source' },
+          BV.t('article.source', { s: '' }),
+          sourceUrls.slice(0, 3).map((u, idx) => {
+            let label = u;
+            try { label = new URL(u).hostname.replace(/^www\./, ''); } catch { /* keep raw */ }
+            return BV.h('span', null,
+              idx > 0 ? ' · ' : '',
+              BV.h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', style: 'color:var(--accent);text-decoration:underline;' }, label)
+            );
+          })
+        )
+        : BV.h('div', { class: 'art-source' }, BV.t('article.source', { s: art.source || 'BolaVex' }));
+
       body.replaceChildren(
         cover,
         BV.h('h1', { class: 'art-title' }, art.title),
-        BV.h('div', { class: 'art-meta' }, (art.editor || '') + ' · ' + BV.time.dateTime(art.published_at)),
-        BV.h('p', { class: 'art-lead' }, art.lead),
-        (art.body || []).map((p) => BV.h('p', { class: 'art-p' }, p)),
-        BV.h('div', { class: 'art-source' }, BV.t('article.source', { s: art.source || '-' })),
+        BV.h('div', { class: 'art-meta' }, (art.editor || 'BolaVex') + ' · ' + BV.time.dateTime(art.published_at)),
+        (art.lead || art.excerpt) ? BV.h('p', { class: 'art-lead' }, art.lead || art.excerpt) : null,
+        bodyParagraphs.map((p) => BV.h('p', { class: 'art-p' }, p)),
+        sourceEl,
         relBox,
         BV.h('div', { class: 'art-actions' },
           BV.h('button', {
@@ -2692,8 +2721,20 @@ BV.addStrings({
   },
 });
 
-function coverArt(idx, small) {
+function coverArt(idx, small, article) {
   const cls = 'nw-cover nw-cover-' + (idx % 3) + (small ? ' nw-cover-sm' : '');
+  const imgSrc = article && (article.cover_image || article.image_url);
+  if (imgSrc) {
+    return BV.h('div', { class: cls, style: 'overflow:hidden;padding:0;' },
+      BV.h('img', {
+        src: imgSrc,
+        alt: (article && article.title) || '',
+        loading: 'lazy',
+        style: 'width:100%;height:100%;object-fit:cover;display:block;',
+        onError(e) { e.target.style.display = 'none'; },
+      })
+    );
+  }
   return BV.h('div', { class: cls, 'aria-hidden': 'true' },
     BV.h('div', { class: 'nw-pitch-ring' },
       BV.h('span', { class: 'nw-pitch-ball' })
@@ -2727,7 +2768,7 @@ BV.register('news', () => {
           class: 'nw-lead',
           onClick: () => BV.go('article', lead.id),
         },
-        coverArt(0, false),
+        coverArt(0, false, lead),
         BV.h('div', { class: 'nw-lead-body' },
           lead.tags && lead.tags[0] ? BV.h('span', { class: 'nw-tag' }, lead.tags[0]) : null,
           BV.h('h2', { class: 'nw-lead-title' }, lead.title),
@@ -2740,7 +2781,7 @@ BV.register('news', () => {
           class: 'nw-item',
           onClick: () => BV.go('article', a.id),
         },
-        coverArt(i + 1, true),
+        coverArt(i + 1, true, a),
         BV.h('div', { class: 'nw-item-body' },
           BV.h('h3', { class: 'nw-item-title' }, a.title),
           BV.h('div', { class: 'nw-meta' },

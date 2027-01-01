@@ -18,18 +18,39 @@ function parseField(f) {
   return null;
 }
 
+function normalizeBody(raw) {
+  if (Array.isArray(raw)) return raw.map((p) => String(p || '').trim()).filter(Boolean);
+  return String(raw || '')
+    .split(/\n{2,}|\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 function mapDoc(doc) {
   const f = doc.fields || {};
   const parts = (doc.name || '').split('/');
+  const excerpt = parseField(f.excerpt) || '';
+  const lead = parseField(f.lead) || excerpt;
+  const imageUrl = parseField(f.image_url) || parseField(f.cover_image) || '';
+  const sourceUrls = parseField(f.source_urls) || [];
+  let sourceLabel = parseField(f.source) || '';
+  if (!sourceLabel && sourceUrls.length) {
+    try { sourceLabel = new URL(sourceUrls[0]).hostname.replace(/^www\./, ''); } catch { sourceLabel = 'BolaVex'; }
+  }
   return {
     id: parts[parts.length - 1],
     lang: parseField(f.lang) || 'fr',
     topic: parseField(f.topic) || 'news',
     title: parseField(f.title) || '',
-    excerpt: parseField(f.excerpt) || '',
-    body: parseField(f.body) || '',
+    lead,
+    excerpt,
+    body: normalizeBody(parseField(f.body)),
+    cover_image: imageUrl || null,
+    image_url: imageUrl || null,
     image_prompt: parseField(f.image_prompt) || '',
-    source_urls: parseField(f.source_urls) || [],
+    source: sourceLabel || 'BolaVex Editorial',
+    source_urls: Array.isArray(sourceUrls) ? sourceUrls : [],
+    editor: parseField(f.editor) || 'BolaVex',
     status: parseField(f.status) || 'draft',
     tags: parseField(f.tags) || [],
     published_at: parseField(f.published_at) || doc.updateTime || new Date().toISOString(),
@@ -43,7 +64,6 @@ export async function onRequestGet({ request }) {
     const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'fr';
     const docsRoot = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT}/databases/(default)/documents`;
 
-    // Single document lookup works directly with firestore.rules (status == 'published').
     if (id) {
       const res = await fetch(`${docsRoot}/articles/${encodeURIComponent(id)}`);
       if (!res.ok) {
@@ -57,8 +77,6 @@ export async function onRequestGet({ request }) {
       );
     }
 
-    // List query MUST filter on status == 'published' using :runQuery;
-    // otherwise Firestore security rules reject the list with 403 PERMISSION_DENIED.
     const queryRes = await fetch(`${docsRoot}:runQuery`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

@@ -1,4 +1,4 @@
-const CACHE = 'bolavex-v3';
+const CACHE = 'bolavex-v4';
 const ASSETS = ['/', '/index.html', '/bolavex.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
