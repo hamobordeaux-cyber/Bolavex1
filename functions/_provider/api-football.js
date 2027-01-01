@@ -45,6 +45,8 @@ const STATUS_MAP = {
 };
 
 const memCache = new Map();
+const inFlight = new Map();
+let detectedMaxSeason = null;
 
 function getKey(env) {
   if (!env || !env.API_FOOTBALL_KEY) {
@@ -56,10 +58,19 @@ function getKey(env) {
 // Compute current European football season (e.g. Jan 2027 -> 2026; Aug 2027 -> 2027).
 function currentSeason(override) {
   if (override && /^\d{4}$/.test(String(override))) return Number(override);
+  if (detectedMaxSeason) return detectedMaxSeason;
   const now = new Date();
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth() + 1;
   return m >= 7 ? y : y - 1;
+}
+
+function parseAllowedSeason(errors) {
+  if (!errors) return null;
+  const msg = typeof errors === 'string' ? errors : JSON.stringify(errors);
+  const range = msg.match(/try from\s+(\d{4})\s+to\s+(\d{4})/i);
+  if (range) return Number(range[2]);
+  return null;
 }
 
 function resolveLeague(codeOrId) {
@@ -77,7 +88,7 @@ function shortCode(name) {
   return s.slice(0, 3).toUpperCase() || '?';
 }
 
-async function afFetch(path, env, ttlSeconds = 180) {
+async function afFetch(path, env, ttlSeconds = 300) {
   const url = `${BASE_URL}${path}`;
   const cacheKey = new Request(url, { method: 'GET' });
   const cfCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
@@ -93,37 +104,62 @@ async function afFetch(path, env, ttlSeconds = 180) {
     } catch { /* ignore cache read error */ }
   }
 
-  const res = await fetch(url, {
-    headers: {
-      'x-apisports-key': getKey(env),
-      accept: 'application/json',
-    },
-  });
-  if (!res.ok) {
-    if ((res.status === 429 || res.status >= 500) && memCache.has(url)) {
-      return memCache.get(url);
-    }
-    const body = await res.text().catch(() => '');
-    throw new Error(`API-Football HTTP ${res.status}: ${body.slice(0, 200)}`);
-  }
-  const data = await res.json();
-  if (data && data.errors && Object.keys(data.errors).length > 0) {
-    if (memCache.has(url)) return memCache.get(url);
-    throw new Error(`API-Football error: ${JSON.stringify(data.errors).slice(0, 200)}`);
-  }
-  memCache.set(url, data);
+  if (inFlight.has(url)) return inFlight.get(url);
 
-  if (cfCache && ttlSeconds > 0) {
-    try {
-      await cfCache.put(
-        cacheKey,
-        new Response(JSON.stringify(data), {
-          headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttlSeconds}` },
-        })
-      );
-    } catch { /* ignore cache write error */ }
+  const reqPromise = (async () => {
+    const res = await fetch(url, {
+      headers: {
+        'x-apisports-key': getKey(env),
+        accept: 'application/json',
+      },
+    });
+    if (!res.ok) {
+      if ((res.status === 429 || res.status >= 500) && memCache.has(url)) {
+        return memCache.get(url);
+      }
+      const body = await res.text().catch(() => '');
+      throw new Error(`API-Football HTTP ${res.status}: ${body.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    if (data && data.errors && Object.keys(data.errors).length > 0) {
+      if (memCache.has(url)) return memCache.get(url);
+      const err = new Error(`API-Football error: ${JSON.stringify(data.errors).slice(0, 200)}`);
+      err.afErrors = data.errors;
+      throw err;
+    }
+    memCache.set(url, data);
+
+    if (cfCache && ttlSeconds > 0) {
+      try {
+        await cfCache.put(
+          cacheKey,
+          new Response(JSON.stringify(data), {
+            headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttlSeconds}` },
+          })
+        );
+      } catch { /* ignore cache write error */ }
+    }
+    return data;
+  })().finally(() => {
+    inFlight.delete(url);
+  });
+
+  inFlight.set(url, reqPromise);
+  return reqPromise;
+}
+
+async function fetchWithSeasonFallback(buildPath, env, ttlSeconds) {
+  const preferred = currentSeason(env && env.API_FOOTBALL_SEASON);
+  try {
+    return await afFetch(buildPath(preferred), env, ttlSeconds);
+  } catch (err) {
+    const maxAllowed = parseAllowedSeason(err && err.afErrors);
+    if (maxAllowed && maxAllowed !== preferred) {
+      detectedMaxSeason = maxAllowed;
+      return afFetch(buildPath(maxAllowed), env, ttlSeconds);
+    }
+    throw err;
   }
-  return data;
 }
 
 function mapEventType(ev) {
@@ -141,13 +177,19 @@ function mapEventType(ev) {
 
 function mapEvents(rawEvents, homeId) {
   if (!Array.isArray(rawEvents)) return [];
-  return rawEvents.map((ev) => ({
-    minute: (ev.time && ev.time.elapsed != null) ? ev.time.elapsed : 0,
-    type: mapEventType(ev),
-    team_side: ev.team && ev.team.id === homeId ? 'home' : 'away',
-    player: (ev.player && ev.player.name) || '',
-    assist: (ev.assist && ev.assist.name) || '',
-  }));
+  return rawEvents.map((ev) => {
+    const rawMin = ev.time && ev.time.elapsed != null ? Number(ev.time.elapsed) : null;
+    const minute = rawMin != null && Number.isFinite(rawMin) && rawMin >= 0 ? rawMin : null;
+    const extra = ev.time && ev.time.extra != null && Number(ev.time.extra) > 0 ? Number(ev.time.extra) : null;
+    return {
+      minute,
+      extra,
+      type: mapEventType(ev),
+      team_side: ev.team && ev.team.id === homeId ? 'home' : 'away',
+      player: (ev.player && ev.player.name) || '',
+      assist: (ev.assist && ev.assist.name) || '',
+    };
+  });
 }
 
 function mapLineupSide(lu, isHome) {
@@ -236,13 +278,16 @@ export function mapFixture(raw) {
   const homeLu = Array.isArray(raw.lineups) ? mapLineupSide(raw.lineups.find((l) => l.team && l.team.id === home.id) || raw.lineups[0], true) : null;
   const awayLu = Array.isArray(raw.lineups) && raw.lineups.length > 1 ? mapLineupSide(raw.lineups.find((l) => l.team && l.team.id === away.id) || raw.lineups[1], false) : null;
 
+  const status = STATUS_MAP[st.short] || 'scheduled';
+  const played = status === 'live' || status === 'ht' || status === 'ft';
+
   return {
     id: String(f.id),
     league_id: known ? known.id : String(lg.id || 'unknown'),
     league_name: lg.name || (known ? known.name : ''),
     league_emblem: lg.logo || (known ? known.emblem : ''),
     kick_off_utc: f.date || '',
-    status: STATUS_MAP[st.short] || 'scheduled',
+    status,
     minute: st.elapsed != null && st.elapsed > 0 ? st.elapsed : null,
     home_team: home.id != null ? String(home.id) : '',
     away_team: away.id != null ? String(away.id) : '',
@@ -252,8 +297,8 @@ export function mapFixture(raw) {
     away_short: shortCode(away.name),
     home_crest: home.logo || '',
     away_crest: away.logo || '',
-    score_home: goals.home != null ? goals.home : 0,
-    score_away: goals.away != null ? goals.away : 0,
+    score_home: played ? (goals.home != null ? goals.home : 0) : null,
+    score_away: played ? (goals.away != null ? goals.away : 0) : null,
     venue: (f.venue && f.venue.name) || '',
     broadcasters: [],
     events: mapEvents(raw.events, home.id),
@@ -265,7 +310,7 @@ export function mapFixture(raw) {
 export async function getMatches(env, dayKey, competitionCodes) {
   const date = dayKey || new Date().toISOString().slice(0, 10);
   const today = new Date().toISOString().slice(0, 10);
-  const ttl = date === today ? 180 : 900;
+  const ttl = date === today ? 300 : 1800;
   const data = await afFetch(`/fixtures?date=${encodeURIComponent(date)}`, env, ttl);
   let fixtures = Array.isArray(data.response) ? data.response : [];
 
@@ -287,7 +332,7 @@ export async function getMatches(env, dayKey, competitionCodes) {
 }
 
 export async function getMatch(env, id) {
-  const data = await afFetch(`/fixtures?id=${encodeURIComponent(id)}`, env, 120);
+  const data = await afFetch(`/fixtures?id=${encodeURIComponent(id)}`, env, 180);
   const raw = (data.response || [])[0];
   if (!raw) throw new Error(`Fixture ${id} not found`);
   return mapFixture(raw);
@@ -295,8 +340,7 @@ export async function getMatch(env, id) {
 
 export async function getStandings(env, competitionCode = 'PL') {
   const lg = resolveLeague(competitionCode);
-  const season = currentSeason(env && env.API_FOOTBALL_SEASON);
-  const data = await afFetch(`/standings?league=${lg.apiId}&season=${season}`, env, 3600);
+  const data = await fetchWithSeasonFallback((season) => `/standings?league=${lg.apiId}&season=${season}`, env, 21600);
   const leagueObj = data && data.response && data.response[0] && data.response[0].league;
   const table = (leagueObj && leagueObj.standings && leagueObj.standings[0]) || [];
   return table.map((row) => ({
@@ -321,8 +365,7 @@ export async function getCompetitions() {
 
 export async function getTeams(env, competitionCode = 'PL') {
   const lg = resolveLeague(competitionCode);
-  const season = currentSeason(env && env.API_FOOTBALL_SEASON);
-  const data = await afFetch(`/teams?league=${lg.apiId}&season=${season}`, env, 3600);
+  const data = await fetchWithSeasonFallback((season) => `/teams?league=${lg.apiId}&season=${season}`, env, 21600);
   return (data.response || []).map((item) => {
     const t = item.team || {};
     const v = item.venue || {};
@@ -340,8 +383,8 @@ export async function getTeams(env, competitionCode = 'PL') {
 
 export async function getTeam(env, teamId) {
   const [teamData, squadData] = await Promise.all([
-    afFetch(`/teams?id=${encodeURIComponent(teamId)}`, env, 3600),
-    afFetch(`/players/squads?team=${encodeURIComponent(teamId)}`, env, 3600).catch(() => ({ response: [] })),
+    afFetch(`/teams?id=${encodeURIComponent(teamId)}`, env, 21600),
+    afFetch(`/players/squads?team=${encodeURIComponent(teamId)}`, env, 21600).catch(() => ({ response: [] })),
   ]);
   const item = (teamData.response || [])[0] || {};
   const t = item.team || {};
@@ -368,8 +411,7 @@ export async function getTeam(env, teamId) {
 
 export async function getScorers(env, competitionCode = 'PL', limit = 10) {
   const lg = resolveLeague(competitionCode);
-  const season = currentSeason(env && env.API_FOOTBALL_SEASON);
-  const data = await afFetch(`/players/topscorers?league=${lg.apiId}&season=${season}`, env, 3600);
+  const data = await fetchWithSeasonFallback((season) => `/players/topscorers?league=${lg.apiId}&season=${season}`, env, 21600);
   return (data.response || []).slice(0, Number(limit) || 10).map((item) => {
     const p = item.player || {};
     const st = (item.statistics && item.statistics[0]) || {};

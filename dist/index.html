@@ -813,7 +813,7 @@ const BV = {
     get: safeGet,
     set: safeSet,
     reset() {
-      ['bv.favs', 'bv.lang'].forEach((k) => {
+      ['bv.favs', 'bv.lang', 'bv.alerts', 'bv.pushEnabled', 'bv.reminders'].forEach((k) => {
         try { window.localStorage.removeItem(k); } catch (e) { /* ignore */ }
       });
     },
@@ -1351,6 +1351,7 @@ BV.MOCK = {
 // --- 30-api.js
 ;(() => {
 const apiCache = {};
+const inFlight = {};
 const apiMeta = { mode: 'mock', stale: false, updatedAt: null };
 
 function clone(val) {
@@ -1370,7 +1371,7 @@ function cacheTtlMs(path) {
   if (path.startsWith('/api/leagues') || path.startsWith('/api/teams') || path.startsWith('/api/team')) return 300000;
   if (path.startsWith('/api/standings')) return 180000;
   if (path.startsWith('/api/articles')) return 120000;
-  return 45000;
+  return 60000;
 }
 
 function emptyFallback(fallbackFn) {
@@ -1394,7 +1395,8 @@ function requestJson(path, fallbackFn) {
     apiMeta.updatedAt = cached.updatedAt;
     return Promise.resolve(clone(cached.data));
   }
-  return window.fetch(url, { headers: { accept: 'application/json' } })
+  if (inFlight[url]) return inFlight[url].then(clone);
+  const p = window.fetch(url, { headers: { accept: 'application/json' } })
     .then((res) => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -1406,7 +1408,7 @@ function requestJson(path, fallbackFn) {
       apiMeta.mode = 'live';
       apiMeta.stale = Boolean(payload && payload.stale);
       apiMeta.updatedAt = updatedAt;
-      return clone(data);
+      return data;
     })
     .catch(() => {
       // Serve last cached REAL payload marked stale; never revert to fake BV.MOCK in live mode.
@@ -1414,12 +1416,17 @@ function requestJson(path, fallbackFn) {
         apiMeta.mode = 'live';
         apiMeta.stale = true;
         apiMeta.updatedAt = apiCache[url].updatedAt;
-        return clone(apiCache[url].data);
+        return apiCache[url].data;
       }
       apiMeta.mode = 'live';
       apiMeta.stale = true;
       return emptyFallback(fallbackFn);
+    })
+    .finally(() => {
+      delete inFlight[url];
     });
+  inFlight[url] = p;
+  return p.then(clone);
 }
 
 BV.api = {
@@ -2018,16 +2025,25 @@ BV.matchTabs = {
     if (!match || !match.events || !match.events.length) {
       return BV.ui.empty('match.noEvents');
     }
-    const sorted = match.events.slice().sort((a, b) => b.minute - a.minute);
+    const minVal = (ev) => (ev && ev.minute != null && Number(ev.minute) >= 0 ? Number(ev.minute) : -1);
+    const minTxt = (ev) => {
+      const m = minVal(ev);
+      if (m < 0) return 'PRE';
+      return ev.extra ? m + '+' + ev.extra + "'" : m + "'";
+    };
+    const sorted = match.events.slice().sort((a, b) => (minVal(b) - minVal(a)) || ((Number(b.extra) || 0) - (Number(a.extra) || 0)));
     return BV.h('div', { class: 'ev-list' },
-      sorted.map((ev) => BV.h('div', { class: 'ev-row' + (ev.team_side === 'away' ? ' is-away' : '') },
-        BV.h('span', { class: 'ev-min num' }, ev.minute + "'"),
-        BV.h('span', { class: 'ev-icon', 'aria-hidden': 'true' }, eventIcon(ev.type)),
-        BV.h('div', { class: 'ev-info' },
-          BV.h('div', { class: 'ev-player' }, ev.player),
-          eventDetail(ev) ? BV.h('div', { class: 'ev-sub' }, eventDetail(ev)) : null
-        )
-      ))
+      sorted.map((ev) => {
+        const side = ev.team_side || ev.team || 'home';
+        return BV.h('div', { class: 'ev-row' + (side === 'away' ? ' is-away' : '') },
+          BV.h('span', { class: 'ev-min num' }, minTxt(ev)),
+          BV.h('span', { class: 'ev-icon', 'aria-hidden': 'true' }, eventIcon(ev.type)),
+          BV.h('div', { class: 'ev-info' },
+            BV.h('div', { class: 'ev-player' }, ev.player),
+            eventDetail(ev) ? BV.h('div', { class: 'ev-sub' }, eventDetail(ev)) : null
+          )
+        );
+      })
     );
   },
 
@@ -2049,6 +2065,13 @@ BV.matchTabs = {
         title: p.name,
       }, String(p.n)));
     });
+    const renderXiList = (players, label) => BV.h('div', { class: 'lu-bench-col' },
+      BV.h('p', { class: 'lu-bench-title' }, label),
+      (players || []).map((p) => BV.h('div', { class: 'lu-bench-item' },
+        BV.h('span', { class: 'num', style: 'color:var(--muted);margin-right:6px' }, String(p.n)),
+        p.name || ''
+      ))
+    );
     return BV.h('div', null,
       BV.h('div', { class: 'lu-forms num' },
         BV.h('span', null, lu.home.formation || ''),
@@ -2059,6 +2082,10 @@ BV.matchTabs = {
         BV.h('div', { class: 'lu-mid' }),
         BV.h('div', { class: 'lu-circle' }),
         dots
+      ),
+      BV.h('div', { class: 'lu-bench', style: 'margin-bottom:10px' },
+        renderXiList(lu.home.xi, BV.t('match.lineups') + ' (H)'),
+        renderXiList(lu.away.xi, BV.t('match.lineups') + ' (A)')
       ),
       BV.h('div', { class: 'lu-bench' },
         BV.h('div', { class: 'lu-bench-col' },
@@ -2147,7 +2174,8 @@ BV.addStrings({
 });
 
 function buildPost(article) {
-  return article.title + ' — ' + article.lead + ' #Football #BolaVex';
+  const lead = article.lead || article.excerpt || '';
+  return article.title + (lead ? ' — ' + lead : '') + ' #Football #BolaVex';
 }
 
 function copyText(text, statusEl) {
@@ -2163,7 +2191,7 @@ function copyText(text, statusEl) {
 BV.register('article', (id) => {
   const wrap = BV.h('div', { class: 'screen-article' });
   const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
-  const header = BV.ui.header('', [], { onBack: () => BV.goBack('matches') });
+  const header = BV.ui.header('', [], { onBack: () => BV.goBack('news') });
   wrap.append(header, body);
 
   function load() {
@@ -2171,9 +2199,7 @@ BV.register('article', (id) => {
       BV.api.getArticle(id),
       BV.api.getArticles('fr'),
       BV.api.getArticles('en'),
-      BV.api.getTeams(),
-      BV.api.getMatches(null),
-    ]).then(([art, frList, enList, teams, matches]) => {
+    ]).then(([art, frList, enList]) => {
       if (!art) {
         body.replaceChildren(
           BV.ui.empty('article.notFound'),
@@ -2186,7 +2212,7 @@ BV.register('article', (id) => {
 
       const otherLang = art.lang === 'fr' ? 'en' : 'fr';
       const otherList = otherLang === 'fr' ? frList : enList;
-      const twin = otherList.find((x) => x.group_id === art.group_id);
+      const twin = art.group_id ? (otherList || []).find((x) => x.group_id === art.group_id) : null;
 
       const switchBtn = BV.h('button', {
         type: 'button',
@@ -2201,12 +2227,6 @@ BV.register('article', (id) => {
         BV.ui.header(BV.t('nav.news'), [switchBtn], { onBack: () => BV.go('news') }),
         body
       );
-
-      const teamsById = {};
-      teams.forEach((t) => { teamsById[t.id] = t; });
-      const related = (art.related_match_ids || [])
-        .map((mid) => matches.find((m) => m.id === mid))
-        .filter(Boolean);
 
       const toast = BV.h('div', { class: 'art-toast', 'aria-live': 'polite' });
       const postText = buildPost(art);
@@ -2224,15 +2244,6 @@ BV.register('article', (id) => {
         : BV.h('div', { class: 'art-hero nw-cover nw-cover-1', 'aria-hidden': 'true' },
           BV.h('div', { class: 'nw-pitch-ring' }, BV.h('span', { class: 'nw-pitch-ball' }))
         );
-
-      const relBox = related.length
-        ? BV.h('section', null,
-          BV.h('h2', { class: 'fav-sec-title' }, BV.t('article.related')),
-          BV.h('div', { class: 'fav-list-card' },
-            related.map((m) => BV.ui.matchCard(m, teamsById))
-          )
-        )
-        : null;
 
       const bodyParagraphs = Array.isArray(art.body)
         ? art.body
@@ -2253,14 +2264,13 @@ BV.register('article', (id) => {
         )
         : BV.h('div', { class: 'art-source' }, BV.t('article.source', { s: art.source || 'BolaVex' }));
 
-      body.replaceChildren(
+      const nodes = [
         cover,
         BV.h('h1', { class: 'art-title' }, art.title),
         BV.h('div', { class: 'art-meta' }, (art.editor || 'BolaVex') + ' · ' + BV.time.dateTime(art.published_at)),
         (art.lead || art.excerpt) ? BV.h('p', { class: 'art-lead' }, art.lead || art.excerpt) : null,
-        bodyParagraphs.map((p) => BV.h('p', { class: 'art-p' }, p)),
+        ...bodyParagraphs.map((p) => BV.h('p', { class: 'art-p' }, p)),
         sourceEl,
-        relBox,
         BV.h('div', { class: 'art-actions' },
           BV.h('button', {
             type: 'button',
@@ -2279,8 +2289,28 @@ BV.register('article', (id) => {
             },
           }, BV.t('article.share'))
         ),
-        toast
-      );
+        toast,
+      ].filter(Boolean);
+
+      body.replaceChildren(...nodes);
+
+      if (Array.isArray(art.related_match_ids) && art.related_match_ids.length) {
+        Promise.all(art.related_match_ids.slice(0, 3).map((mid) => BV.api.getMatch(mid)))
+          .then((list) => {
+            const related = list.filter(Boolean);
+            if (!related.length) return;
+            const relBox = BV.h('section', null,
+              BV.h('h2', { class: 'fav-sec-title' }, BV.t('article.related')),
+              BV.h('div', { class: 'fav-list-card' },
+                related.map((m) => BV.ui.matchCard(m, {}))
+              )
+            );
+            const actionsEl = body.querySelector('.art-actions');
+            if (actionsEl) body.insertBefore(relBox, actionsEl);
+            else body.appendChild(relBox);
+          })
+          .catch(() => {});
+      }
     }).catch(() => {
       body.replaceChildren(BV.ui.error('state.error', load));
     });
@@ -2342,19 +2372,21 @@ BV.register('favorites', () => {
 
         const teamSection = BV.h('section', null,
           BV.h('h2', { class: 'fav-sec-title' }, BV.t('fav.teams')),
-          BV.h('div', { class: 'fav-list-card' },
-            teams.map((tm) => BV.h('div', { class: 'fav-row' },
-              BV.h('button', {
-                type: 'button',
-                class: 'fav-info is-link',
-                onClick: () => BV.go('team', tm.id),
-              },
-                BV.ui.crest(tm),
-                BV.h('span', { class: 'fav-name' }, tm.name)
-              ),
-              BV.ui.star('team', tm.id)
-            ))
-          )
+          teams && teams.length
+            ? BV.h('div', { class: 'fav-list-card' },
+              teams.map((tm) => BV.h('div', { class: 'fav-row' },
+                BV.h('button', {
+                  type: 'button',
+                  class: 'fav-info is-link',
+                  onClick: () => BV.go('team', tm.id),
+                },
+                  BV.ui.crest(tm),
+                  BV.h('span', { class: 'fav-name' }, tm.name)
+                ),
+                BV.ui.star('team', tm.id)
+              ))
+            )
+            : BV.h('div', { class: 'bv-card' }, BV.ui.empty('state.empty'))
         );
 
         const leagueSection = BV.h('section', null,
@@ -2410,8 +2442,8 @@ BV.register('match', (id) => {
   }
 
   function load() {
-    Promise.all([BV.api.getMatch(id), BV.api.getTeams(), BV.api.getLeagues()])
-      .then(([match, teams, leagues]) => {
+    Promise.all([BV.api.getMatch(id), BV.api.getLeagues()])
+      .then(([match, leagues]) => {
         if (!match) {
           body.replaceChildren(
             BV.ui.empty('match.notFound'),
@@ -2423,10 +2455,9 @@ BV.register('match', (id) => {
         }
         const teamsById = {};
         const leaguesById = {};
-        teams.forEach((t) => { teamsById[t.id] = t; });
-        leagues.forEach((l) => { leaguesById[l.id] = l; });
-        const home = teamsById[match.home_team] || { id: match.home_team, name: match.home_name || match.home_team, short: match.home_short || '?', crest: match.home_crest || '' };
-        const away = teamsById[match.away_team] || { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
+        (leagues || []).forEach((l) => { leaguesById[l.id] = l; });
+        const home = { id: match.home_team, name: match.home_name || match.home_team, short: match.home_short || '?', crest: match.home_crest || '' };
+        const away = { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
         const league = leaguesById[match.league_id] || (match.league_name ? { id: match.league_id, name: match.league_name, emblem: match.league_emblem || '' } : null);
 
         const scored = match.status === 'live' || match.status === 'ht' || match.status === 'ft';
@@ -2472,6 +2503,8 @@ BV.register('match', (id) => {
             panel.replaceChildren(BV.ui.loading());
             BV.api.getStandings(match.league_id).then((rows) => {
               panel.replaceChildren(BV.matchTabs.table(rows, teamsById, [match.home_team, match.away_team]));
+            }).catch(() => {
+              panel.replaceChildren(BV.ui.error('state.error', drawTabs));
             });
           }
         }
@@ -2661,19 +2694,23 @@ BV.register('matches', () => {
     listWrap.replaceChildren(...out);
   }
 
+  let loadSeq = 0;
+
   function load() {
+    const seq = ++loadSeq;
     listWrap.replaceChildren(BV.ui.loading());
     const key = BV.time.dayKey(dateForOffset(selectedOffset));
-    Promise.all([BV.api.getMatches(key), BV.api.getLeagues(), BV.api.getTeams()])
-      .then(([matches, leagues, teams]) => {
+    Promise.all([BV.api.getMatches(key), BV.api.getLeagues()])
+      .then(([matches, leagues]) => {
+        if (seq !== loadSeq) return;
         const teamsById = {};
         const leaguesById = {};
-        teams.forEach((t) => { teamsById[t.id] = t; });
-        leagues.forEach((l) => { leaguesById[l.id] = l; });
-        cached = { matches, leagues, teamsById, leaguesById };
+        (leagues || []).forEach((l) => { leaguesById[l.id] = l; });
+        cached = { matches: matches || [], leagues: leagues || [], teamsById, leaguesById };
         paintList();
       })
       .catch(() => {
+        if (seq !== loadSeq) return;
         listWrap.replaceChildren(BV.ui.error('state.error', load));
       });
   }
@@ -3052,11 +3089,10 @@ BV.register('standings', (leagueId) => {
   }
 
   function load() {
-    Promise.all([BV.api.getLeagues(), BV.api.getTeams()])
-      .then(([leagues, teams]) => {
+    BV.api.getLeagues()
+      .then((leagues) => {
         const teamsById = {};
-        teams.forEach((t) => { teamsById[t.id] = t; });
-        if (!leagues.length) {
+        if (!leagues || !leagues.length) {
           tableWrap.replaceChildren(BV.ui.empty('match.noTable'));
           return;
         }
@@ -3066,6 +3102,7 @@ BV.register('standings', (leagueId) => {
         function drawChips() {
           chips.replaceChildren(...leagues.map((lg) => BV.ui.chip(lg.name, lg.id === activeId, () => {
             activeId = lg.id;
+            try { window.history.replaceState(null, '', '#standings-' + activeId); } catch (e) { /* ignore */ }
             drawChips();
             loadTable(teamsById);
           })));
@@ -3182,15 +3219,13 @@ BV.register('team', (id) => {
   wrap.append(header, body);
 
   function load() {
-    Promise.all([BV.api.getTeam(id), BV.api.getTeams(), BV.api.getMatches(null)])
-      .then(([singleTeam, teams, matches]) => {
-        const team = singleTeam || (teams || []).find((t) => t.id === id) || (teams || [])[0];
-        if (!team) {
+    Promise.all([BV.api.getTeam(id), BV.api.getMatches(null)])
+      .then(([team, matches]) => {
+        if (!team || !team.id) {
           body.replaceChildren(BV.ui.empty('team.notFound'));
           return;
         }
         const teamsById = {};
-        (teams || []).forEach((t) => { teamsById[t.id] = t; });
         teamsById[team.id] = team;
         const nextMatch = (matches || []).find((m) => (
           (m.home_team === team.id || m.away_team === team.id) && m.status === 'scheduled'
@@ -3203,7 +3238,7 @@ BV.register('team', (id) => {
         });
         wrap.replaceChildren(newHeader, body);
 
-        body.replaceChildren(
+        const nodes = [
           BV.h('div', { class: 'tm-hero' },
             BV.ui.crest(team, true),
             BV.h('h2', { class: 'tm-name' }, team.name),
@@ -3226,8 +3261,9 @@ BV.register('team', (id) => {
                 ))
               )
               : BV.h('div', { class: 'bv-card' }, BV.ui.empty('team.noSquad'))
-          )
-        );
+          ),
+        ].filter(Boolean);
+        body.replaceChildren(...nodes);
       })
       .catch(() => {
         body.replaceChildren(BV.ui.error('state.error', load));
@@ -3363,21 +3399,19 @@ BV.register('tv', () => {
 
   function load() {
     const today = BV.time.dayKey(new Date());
-    Promise.all([BV.api.getBroadcasts(today), BV.api.getTeams()])
-      .then(([matches, teams]) => {
-        if (!matches.length) {
+    BV.api.getBroadcasts(today)
+      .then((matches) => {
+        if (!matches || !matches.length) {
           body.replaceChildren(
             BV.ui.empty('tv.empty'),
             BV.h('div', { class: 'tv-note' }, BV.t('tv.note'))
           );
           return;
         }
-        const teamsById = {};
-        teams.forEach((t) => { teamsById[t.id] = t; });
 
         const rows = matches.map((m) => {
-          const h = teamsById[m.home_team] || { name: m.home_team };
-          const a = teamsById[m.away_team] || { name: m.away_team };
+          const hName = m.home_name || m.home_team;
+          const aName = m.away_name || m.away_team;
           const chs = (m.broadcasters || []).map((b) => {
             const typeLbl = b.platform_type === 'streaming' ? BV.t('tv.typeStream') : BV.t('tv.typeTv');
             return BV.h('a', {
@@ -3390,7 +3424,7 @@ BV.register('tv', () => {
           return BV.h('div', { class: 'tv-row' },
             BV.h('span', { class: 'tv-time num' }, BV.time.hm(m.kick_off_utc)),
             BV.h('div', { class: 'tv-body' },
-              BV.h('div', { class: 'tv-match' }, h.name + ' – ' + a.name),
+              BV.h('div', { class: 'tv-match' }, hName + ' – ' + aName),
               BV.h('div', { class: 'tv-channels' }, chs)
             )
           );

@@ -128,13 +128,20 @@ export function mapMatch(raw) {
   const ht = score.halfTime || {};
   const homeLu = buildLineupSide(raw.homeTeam, true);
   const awayLu = buildLineupSide(raw.awayTeam, false);
-  const goals = Array.isArray(raw.goals) ? raw.goals.map((g) => ({
-    minute: g.minute || 0,
-    type: 'goal',
-    team: raw.homeTeam && g.team && g.team.id === raw.homeTeam.id ? 'home' : 'away',
-    player: g.scorer ? g.scorer.name : '',
-    detail: g.type || '',
-  })) : [];
+  const status = STATUS_MAP[raw.status] || 'scheduled';
+  const played = status === 'live' || status === 'ht' || status === 'ft';
+  const goals = Array.isArray(raw.goals) ? raw.goals.map((g) => {
+    const gType = String(g.type || '').toUpperCase();
+    const type = gType === 'OWN' ? 'own_goal' : gType === 'PENALTY' ? 'penalty_goal' : 'goal';
+    return {
+      minute: g.minute != null && g.minute >= 0 ? g.minute : null,
+      type,
+      team_side: raw.homeTeam && g.team && g.team.id === raw.homeTeam.id ? 'home' : 'away',
+      player: g.scorer ? g.scorer.name : '',
+      assist: g.assist ? g.assist.name : '',
+      detail: g.type || '',
+    };
+  }) : [];
 
   return {
     id: String(raw.id),
@@ -142,7 +149,7 @@ export function mapMatch(raw) {
     league_name: raw.competition ? raw.competition.name : '',
     league_emblem: raw.competition ? (raw.competition.emblem || '') : '',
     kick_off_utc: raw.utcDate,
-    status: STATUS_MAP[raw.status] || 'scheduled',
+    status,
     minute: raw.minute || null,
     home_team: raw.homeTeam ? String(raw.homeTeam.id) : '',
     away_team: raw.awayTeam ? String(raw.awayTeam.id) : '',
@@ -152,8 +159,8 @@ export function mapMatch(raw) {
     away_short: shortCode(raw.awayTeam),
     home_crest: raw.homeTeam ? (raw.homeTeam.crest || '') : '',
     away_crest: raw.awayTeam ? (raw.awayTeam.crest || '') : '',
-    score_home: ft.home != null ? ft.home : (ht.home != null ? ht.home : 0),
-    score_away: ft.away != null ? ft.away : (ht.away != null ? ht.away : 0),
+    score_home: played ? (ft.home != null ? ft.home : (ht.home != null ? ht.home : 0)) : null,
+    score_away: played ? (ft.away != null ? ft.away : (ht.away != null ? ht.away : 0)) : null,
     venue: raw.venue || '',
     broadcasters: [],
     events: goals,
