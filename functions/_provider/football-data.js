@@ -36,18 +36,53 @@ function getToken(env) {
   return env.FOOTBALL_DATA_TOKEN;
 }
 
-async function fdFetch(path, env) {
-  const res = await fetch(`${BASE_URL}${path}`, {
+const memCache = new Map();
+
+async function fdFetch(path, env, ttlSeconds = 60) {
+  const url = `${BASE_URL}${path}`;
+  const cacheKey = new Request(url, { method: 'GET' });
+  const cfCache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+
+  if (cfCache) {
+    try {
+      const hit = await cfCache.match(cacheKey);
+      if (hit) {
+        const cachedData = await hit.json();
+        memCache.set(url, cachedData);
+        return cachedData;
+      }
+    } catch { /* ignore cache read error */ }
+  }
+
+  const res = await fetch(url, {
     headers: {
       'X-Auth-Token': getToken(env),
       accept: 'application/json',
     },
   });
   if (!res.ok) {
+    // On rate limit (429) or transient 5xx, serve last known good data instead of failing.
+    if ((res.status === 429 || res.status >= 500) && memCache.has(url)) {
+      return memCache.get(url);
+    }
     const body = await res.text().catch(() => '');
     throw new Error(`football-data.org HTTP ${res.status}: ${body.slice(0, 200)}`);
   }
-  return res.json();
+  const data = await res.json();
+  memCache.set(url, data);
+
+  if (cfCache && ttlSeconds > 0) {
+    try {
+      const toCache = new Response(JSON.stringify(data), {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': `public, max-age=${ttlSeconds}`,
+        },
+      });
+      await cfCache.put(cacheKey, toCache);
+    } catch { /* ignore cache write error */ }
+  }
+  return data;
 }
 
 function shortCode(team) {
@@ -146,18 +181,19 @@ export async function getMatches(env, dayKey, competitionCodes) {
     params.set('competitions', competitionCodes);
   }
   const q = params.toString() ? `?${params.toString()}` : '';
-  const data = await fdFetch(`/matches${q}`, env);
-  return (data.matches || []).map(mapMatch);
+  const data = await fdFetch(`/matches${q}`, env, 60);
+  const mapped = (data.matches || []).map(mapMatch);
+  return dayKey ? mapped.filter((m) => String(m.kick_off_utc || '').slice(0, 10) === dayKey) : mapped;
 }
 
 export async function getMatch(env, id) {
-  const raw = await fdFetch(`/matches/${encodeURIComponent(id)}`, env);
+  const raw = await fdFetch(`/matches/${encodeURIComponent(id)}`, env, 45);
   return mapMatch(raw);
 }
 
 export async function getStandings(env, competitionCode = 'PL') {
   const code = (competitionCode || 'PL').toUpperCase();
-  const data = await fdFetch(`/competitions/${encodeURIComponent(code)}/standings`, env);
+  const data = await fdFetch(`/competitions/${encodeURIComponent(code)}/standings`, env, 300);
   const total = (data.standings || []).find((s) => s.type === 'TOTAL') || (data.standings || [])[0];
   const table = (total && total.table) || [];
   return table.map((row) => ({

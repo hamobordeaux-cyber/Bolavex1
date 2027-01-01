@@ -1366,6 +1366,18 @@ function isLiveMode() {
   return Boolean(window.BV_API_BASE) || window.BV_API_MODE === 'live';
 }
 
+function cacheTtlMs(path) {
+  if (path.startsWith('/api/leagues') || path.startsWith('/api/teams') || path.startsWith('/api/team')) return 300000;
+  if (path.startsWith('/api/standings')) return 180000;
+  if (path.startsWith('/api/articles')) return 120000;
+  return 45000;
+}
+
+function emptyFallback(fallbackFn) {
+  const sample = fallbackFn();
+  return Array.isArray(sample) ? [] : null;
+}
+
 function requestJson(path, fallbackFn) {
   if (!isLiveMode() || typeof window.fetch !== 'function') {
     apiMeta.mode = 'mock';
@@ -1375,6 +1387,13 @@ function requestJson(path, fallbackFn) {
   }
   const base = window.BV_API_BASE || '';
   const url = base + path;
+  const cached = apiCache[url];
+  if (cached && cached.fetchedAt && (Date.now() - cached.fetchedAt) < cacheTtlMs(path)) {
+    apiMeta.mode = 'live';
+    apiMeta.stale = false;
+    apiMeta.updatedAt = cached.updatedAt;
+    return Promise.resolve(clone(cached.data));
+  }
   return window.fetch(url, { headers: { accept: 'application/json' } })
     .then((res) => {
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1382,23 +1401,24 @@ function requestJson(path, fallbackFn) {
     })
     .then((payload) => {
       const data = payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : payload;
-      apiCache[url] = { data, updatedAt: (payload && payload.updatedAt) || new Date().toISOString() };
+      const updatedAt = (payload && payload.updatedAt) || new Date().toISOString();
+      apiCache[url] = { data, updatedAt, fetchedAt: Date.now() };
       apiMeta.mode = 'live';
       apiMeta.stale = Boolean(payload && payload.stale);
-      apiMeta.updatedAt = apiCache[url].updatedAt;
+      apiMeta.updatedAt = updatedAt;
       return clone(data);
     })
     .catch(() => {
-      // Serve last cached payload marked stale before falling back to mock.
+      // Serve last cached REAL payload marked stale; never revert to fake BV.MOCK in live mode.
       if (apiCache[url]) {
         apiMeta.mode = 'live';
         apiMeta.stale = true;
         apiMeta.updatedAt = apiCache[url].updatedAt;
         return clone(apiCache[url].data);
       }
-      apiMeta.mode = 'mock';
+      apiMeta.mode = 'live';
       apiMeta.stale = true;
-      return clone(fallbackFn());
+      return emptyFallback(fallbackFn);
     });
 }
 
@@ -1696,7 +1716,7 @@ function makeBrand() {
 }
 
 function timeText(match) {
-  if (match.status === 'live') return (match.minute || 0) + "'";
+  if (match.status === 'live') return match.minute > 0 ? match.minute + "'" : BV.t('status.live');
   if (match.status === 'ht') return BV.t('status.ht');
   if (match.status === 'ft') {
     if (match.penalties) return BV.t('status.ft') + ' ' + BV.t('status.pen');
@@ -2348,7 +2368,7 @@ BV.register('match', (id) => {
   let activeTab = 'summary';
 
   function badgeFor(match) {
-    if (match.status === 'live') return (match.minute || 0) + "'";
+    if (match.status === 'live') return match.minute > 0 ? match.minute + "'" : BV.t('status.live');
     if (match.status === 'ht') return BV.t('status.ht');
     if (match.status === 'ft') {
       if (match.penalties) return BV.t('status.ft') + ' ' + match.penalties[0] + '-' + match.penalties[1] + ' ' + BV.t('status.pen');
@@ -2473,7 +2493,7 @@ function buildFeatured(match, league, teamsById) {
   const away = teamsById[match.away_team] || { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
   const scored = match.status === 'live' || match.status === 'ht' || match.status === 'ft';
   const scoreTxt = scored ? match.score_home + ' - ' + match.score_away : BV.time.hm(match.kick_off_utc);
-  const badgeTxt = match.status === 'live' ? BV.t('status.live') + ' ' + (match.minute || 0) + "'"
+  const badgeTxt = match.status === 'live' ? (match.minute > 0 ? BV.t('status.live') + ' ' + match.minute + "'" : BV.t('status.live'))
     : match.status === 'ht' ? BV.t('status.ht')
       : match.status === 'ft' ? BV.t('status.ft') : BV.time.hm(match.kick_off_utc);
 
