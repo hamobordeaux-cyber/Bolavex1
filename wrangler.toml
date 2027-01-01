@@ -1,0 +1,8 @@
+name = "bolavex"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "dist"
+
+# Configure secrets via Cloudflare Pages Dashboard or CLI:
+#   npx wrangler pages secret put FOOTBALL_DATA_TOKEN
+#   npx wrangler pages secret put GEMINI_API_KEY
+#   npx wrangler pages secret put ADMIN_API_SECRET

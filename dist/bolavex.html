@@ -1,0 +1,3396 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F19">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B0F19'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2300E676' stroke-width='4'/%3E%3Cpath d='M22 40L32 18l10 22' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <title>BolaVex</title>
+  <script>window.BV_API_MODE = 'live';</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>:root {
+  --bg: #0B0F19;
+  --surface: #131B2E;
+  --surface-2: #1A243C;
+  --surface-3: #222F4D;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --accent: #00E676;
+  --accent-dim: rgba(0, 230, 118, 0.14);
+  --accent-border: rgba(0, 230, 118, 0.35);
+  --accent-ink: #041A0E;
+  --live: #FF3B30;
+  --live-dim: rgba(255, 59, 48, 0.16);
+  --warn: #FBBF24;
+  --text: #FFFFFF;
+  --muted: #94A3B8;
+  --pitch-a: #0F5B32;
+  --pitch-b: #0A3D22;
+  --pitch-line: rgba(255, 255, 255, 0.28);
+  --home-dot: #2563EB;
+  --away-dot: #DC2626;
+  --cover-green: #0F4C2C;
+  --cover-blue: #163A6E;
+  --cover-red: #6B1F24;
+  --cover-purple: #3B2266;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 20px;
+  --font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --nav-h: 64px;
+  --max-w: 480px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font);
+  font-size: 15px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body { min-height: 100vh; }
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+button { background: none; border: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: inherit; text-decoration: none; }
+.num { font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+#app {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.screen { padding: 0 14px 16px; }
+
+/* Header */
+.bv-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 56px; padding: 8px 14px;
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.bv-header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.bv-header-title {
+  margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bv-brand { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
+.bv-brand-accent { color: var(--accent); }
+.bv-header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.bv-icon-btn {
+  min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); color: var(--text);
+}
+.bv-icon-btn:active { background: var(--surface-2); }
+
+/* Bottom Nav */
+.bv-nav {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%);
+  width: 100%; max-width: var(--max-w);
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface); border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+}
+.bv-nav-btn {
+  min-height: 44px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; font-weight: 600; color: var(--muted);
+}
+.bv-nav-btn.is-active { color: var(--accent); }
+.bv-nav-icon { font-size: 18px; line-height: 1; }
+
+/* Chips & Tabs */
+.bv-chips { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+.bv-chips::-webkit-scrollbar { display: none; }
+.bv-chip {
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--muted); font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.bv-chip.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.bv-dot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--live); display: inline-block; }
+
+.bv-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  border-bottom: 1px solid var(--border); margin: 0 -14px; padding: 0 6px;
+  background: var(--bg);
+}
+.bv-tab {
+  min-height: 44px; padding: 0 6px; font-size: 13px; font-weight: 600;
+  color: var(--muted); border-bottom: 2px solid transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bv-tab.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Crest & Star */
+.bv-crest {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: var(--text);
+  flex-shrink: 0; letter-spacing: -0.02em;
+}
+.bv-crest-lg { width: 46px; height: 46px; border-radius: 13px; font-size: 15px; }
+.bv-star {
+  min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 19px; flex-shrink: 0;
+}
+.bv-star.is-fav { color: var(--accent); }
+
+/* League Group & Match Card */
+.bv-group {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 12px;
+}
+.bv-group-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 12px; border-bottom: 1px solid var(--border); gap: 8px;
+}
+.bv-group-name { font-size: 13px; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bv-group-link {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px;
+  font-size: 12px; font-weight: 600; color: var(--muted); flex-shrink: 0;
+}
+.bv-match-row {
+  display: flex; align-items: center; border-bottom: 1px solid var(--border);
+  padding-right: 4px;
+}
+.bv-match-row:last-child { border-bottom: none; }
+.bv-match-open {
+  flex: 1; min-width: 0; min-height: 60px; padding: 8px 4px 8px 12px;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+}
+.bv-match-time {
+  width: 48px; flex-shrink: 0; font-size: 12px; font-weight: 700;
+  color: var(--muted); text-align: center; line-height: 1.2;
+}
+.bv-match-time.is-live { color: var(--live); }
+.bv-match-teams { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.bv-match-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.bv-team-name {
+  flex: 1; min-width: 0; font-size: 13px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bv-score { font-size: 14px; font-weight: 800; width: 20px; text-align: right; flex-shrink: 0; }
+.bv-badge-live {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--live-dim); color: var(--live); white-space: nowrap;
+}
+.bv-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: var(--accent-dim); color: var(--accent); white-space: nowrap;
+}
+.bv-muted { color: var(--muted); }
+.bv-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+}
+.bv-btn {
+  min-height: 44px; padding: 0 18px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14px; font-weight: 700; background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+.bv-btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.bv-btn-danger { background: var(--live-dim); color: var(--live); border-color: var(--live); }
+
+/* States */
+.bv-state {
+  text-align: center; padding: 36px 20px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.bv-state-msg { margin: 0; font-size: 14px; }
+.bv-skel {
+  height: 68px; border-radius: var(--radius); margin-bottom: 10px;
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%; animation: bv-shimmer 1.2s infinite;
+}
+@keyframes bv-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+.art-hero { margin: 12px 0; border-radius: var(--radius-lg); overflow: hidden; }
+.art-title { margin: 12px 0 6px; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.art-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.art-lead { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 12px; line-height: 1.5; }
+.art-p { font-size: 14px; color: var(--muted); margin: 0 0 12px; line-height: 1.6; }
+.art-source {
+  font-size: 12px; color: var(--muted);
+  border-top: 1px solid var(--border); padding-top: 10px; margin: 14px 0;
+}
+.art-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.art-toast {
+  text-align: center; font-size: 12px; font-weight: 700;
+  color: var(--accent); min-height: 18px; margin-bottom: 6px;
+}
+
+.fav-sec-title {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin: 14px 2px 8px;
+}
+.fav-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 4px 6px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.fav-row:last-child { border-bottom: none; }
+.fav-info { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.fav-name {
+  font-size: 14px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fav-list-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 12px;
+}
+
+.md-hero {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 12px 14px 14px;
+}
+.md-meta {
+  text-align: center; font-size: 12px; color: var(--muted);
+  margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.md-grid {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+}
+.md-side {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  text-align: center; min-width: 0;
+}
+.md-name {
+  font-size: 13px; font-weight: 700; line-height: 1.25;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.md-score-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.md-score { font-size: 28px; font-weight: 800; white-space: nowrap; }
+.md-panel { padding-top: 14px; }
+
+/* Summary events */
+.ev-list { display: flex; flex-direction: column; gap: 8px; }
+.ev-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 12px;
+}
+.ev-row.is-away { flex-direction: row-reverse; text-align: right; }
+.ev-min { font-size: 12px; font-weight: 800; color: var(--accent); width: 32px; flex-shrink: 0; }
+.ev-icon { font-size: 16px; flex-shrink: 0; }
+.ev-info { flex: 1; min-width: 0; }
+.ev-player { font-size: 13px; font-weight: 700; }
+.ev-sub { font-size: 11px; color: var(--muted); }
+
+/* Pitch & Lineups */
+.lu-forms {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px;
+}
+.lu-pitch {
+  position: relative; width: 100%; aspect-ratio: 16 / 10;
+  border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(90deg, var(--pitch-a), var(--pitch-b), var(--pitch-a));
+  border: 2px solid var(--pitch-line);
+  margin-bottom: 14px;
+}
+.lu-mid {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
+  background: var(--pitch-line);
+}
+.lu-circle {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px;
+  transform: translate(-50%, -50%); border-radius: 50%;
+  border: 1px solid var(--pitch-line);
+}
+.lu-dot {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; color: var(--text);
+  border: 2px solid var(--text);
+}
+.lu-dot.is-home { background: var(--home-dot); }
+.lu-dot.is-away { background: var(--away-dot); }
+.lu-bench {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.lu-bench-col {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 12px;
+}
+.lu-bench-title { font-size: 11px; font-weight: 700; color: var(--muted); margin: 0 0 6px; text-transform: uppercase; }
+.lu-bench-item { font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); }
+.lu-bench-item:last-child { border-bottom: none; }
+
+/* Stats */
+.st-row { margin-bottom: 14px; }
+.st-head {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+  font-size: 13px; margin-bottom: 5px;
+}
+.st-val-h { font-weight: 800; text-align: left; }
+.st-val-a { font-weight: 800; text-align: right; }
+.st-lbl { text-align: center; font-size: 12px; color: var(--muted); font-weight: 600; }
+.st-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 6px; }
+.st-track-h { background: var(--surface-2); border-radius: 4px; overflow: hidden; display: flex; justify-content: flex-end; }
+.st-track-a { background: var(--surface-2); border-radius: 4px; overflow: hidden; display: flex; justify-content: flex-start; }
+.st-fill-h { background: var(--accent); height: 100%; border-radius: 4px; }
+.st-fill-a { background: var(--muted); height: 100%; border-radius: 4px; }
+
+.m-dates {
+  display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px;
+  scrollbar-width: none;
+}
+.m-dates::-webkit-scrollbar { display: none; }
+.m-day {
+  min-width: 50px; min-height: 54px; padding: 6px 4px;
+  border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--muted); flex-shrink: 0;
+}
+.m-day-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.m-day-num { font-size: 15px; font-weight: 800; color: var(--text); }
+.m-day.is-active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.m-day.is-active .m-day-num { color: var(--accent-ink); }
+
+.m-search-wrap { padding: 4px 0 8px; }
+.m-search {
+  width: 100%; min-height: 44px; padding: 0 14px;
+  border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong);
+  color: var(--text); font-size: 14px;
+}
+.m-search::placeholder { color: var(--muted); }
+
+.m-filters { padding: 4px 0 10px; }
+
+.m-featured {
+  background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px 14px;
+  margin-bottom: 14px;
+  display: block; width: 100%; text-align: left;
+  box-shadow: var(--shadow);
+}
+.m-featured-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 12px; font-size: 11px; font-weight: 700; color: var(--muted);
+}
+.m-featured-tag { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-featured-body {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+}
+.m-featured-team {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  text-align: center; min-width: 0;
+}
+.m-featured-name {
+  font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.25;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.m-featured-score {
+  font-size: 26px; font-weight: 800; letter-spacing: 0.02em; color: var(--text);
+  white-space: nowrap;
+}
+
+.nw-lead {
+  display: block; width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden;
+  margin: 12px 0;
+}
+.nw-cover {
+  height: 140px; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.nw-cover-sm { width: 88px; height: 68px; border-radius: 10px; flex-shrink: 0; }
+.nw-cover-0 { background: linear-gradient(135deg, var(--cover-green), var(--pitch-b)); }
+.nw-cover-1 { background: linear-gradient(135deg, var(--cover-blue), var(--surface-2)); }
+.nw-cover-2 { background: linear-gradient(135deg, var(--cover-purple), var(--cover-red)); }
+.nw-pitch-ring {
+  width: 64px; height: 64px; border-radius: 50%;
+  border: 2px solid var(--pitch-line); position: relative;
+}
+.nw-pitch-ball {
+  position: absolute; right: -10px; bottom: 8px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--text); border: 3px solid var(--bg);
+}
+.nw-lead-body { padding: 12px 14px 14px; }
+.nw-tag {
+  display: inline-block; font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent); margin-bottom: 5px;
+}
+.nw-lead-title { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.nw-meta { font-size: 12px; color: var(--muted); }
+
+.nw-item {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; text-align: left;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px; margin-bottom: 10px;
+}
+.nw-item-body { flex: 1; min-width: 0; }
+.nw-item-title {
+  margin: 0 0 4px; font-size: 14px; font-weight: 700; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.prv-h2 { margin: 16px 0 6px; font-size: 15px; font-weight: 800; color: var(--text); }
+.prv-p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+.prv-ok { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 8px; }
+
+.set-sec {
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin: 16px 2px 8px;
+}
+.set-lang {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 6px;
+}
+.set-lang-btn {
+  min-height: 44px; border-radius: 11px;
+  font-size: 14px; font-weight: 700; color: var(--muted);
+}
+.set-lang-btn.is-active { background: var(--accent); color: var(--accent-ink); }
+.set-list {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.set-row {
+  width: 100%; min-height: 50px; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border-bottom: 1px solid var(--border); text-align: left;
+  font-size: 14px; font-weight: 600;
+}
+.set-row:last-child { border-bottom: none; }
+.set-val { font-size: 13px; color: var(--muted); font-weight: 500; }
+.set-confirm {
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: var(--radius); padding: 12px 14px; margin-top: 10px;
+}
+.set-confirm p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.set-confirm-btns { display: flex; gap: 8px; }
+
+.stbl {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.stbl-head, .stbl-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 26px 26px 26px 26px 32px;
+  align-items: center; gap: 4px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.stbl-row:last-child { border-bottom: none; }
+.stbl-head { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.stbl-row.is-hi { background: var(--accent-dim); }
+.stbl-pos { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+.stbl-team { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.stbl-name {
+  font-size: 12px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.stbl-num { font-size: 12px; color: var(--muted); text-align: center; }
+.stbl-pts { color: var(--text); font-weight: 800; }
+
+.tm-hero {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 18px 14px; margin: 12px 0;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+}
+.tm-name { margin: 4px 0 0; font-size: 20px; font-weight: 800; }
+.tm-meta { font-size: 12px; color: var(--muted); }
+.tm-form { display: flex; gap: 6px; margin-top: 8px; }
+.tm-f {
+  width: 26px; height: 26px; border-radius: 7px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: var(--accent-ink);
+  background: var(--accent);
+}
+.tm-f.is-d { background: var(--warn); }
+.tm-f.is-l { background: var(--live); color: var(--text); }
+.tm-squad-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.tm-squad-row:last-child { border-bottom: none; }
+.tm-num { color: var(--accent); font-weight: 800; width: 26px; display: inline-block; }
+.tm-pos { color: var(--muted); font-size: 12px; }
+
+.tr-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; margin-bottom: 10px;
+}
+.tr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tr-player { font-size: 14px; font-weight: 800; }
+.tr-move { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+.tr-arrow { color: var(--accent); font-weight: 800; }
+.tr-source { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.tr-badge-loan {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  border-radius: 999px; font-size: 10px; font-weight: 800;
+  background: var(--surface-2); color: var(--muted); border: 1px solid var(--border-strong);
+}
+
+.tv-note {
+  font-size: 12px; color: var(--muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px; padding: 10px 12px; margin: 14px 0 6px;
+}
+.tv-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px;
+}
+.tv-time { width: 48px; flex-shrink: 0; font-size: 13px; font-weight: 800; color: var(--accent); text-align: center; }
+.tv-body { flex: 1; min-width: 0; }
+.tv-match {
+  font-size: 13px; font-weight: 700;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tv-channels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tv-link {
+  min-height: 44px; padding: 0 10px; border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  font-size: 12px; font-weight: 600; color: var(--text);
+}
+.tv-region {
+  font-size: 11px; font-weight: 700; color: var(--accent);
+  background: var(--accent-dim); padding: 4px 10px; border-radius: 999px;
+}
+
+/* Final preview polish: clickable team links & interactive hover states */
+.stbl-row.is-link, .md-side.is-link, .fav-info.is-link, .tr-team-btn {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}
+.stbl-row.is-link {
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.stbl-row.is-link:hover, .stbl-row.is-link:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+.md-side.is-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+  padding: 6px 4px;
+  transition: background 0.15s ease;
+}
+.md-side.is-link:hover, .md-side.is-link:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.fav-info.is-link {
+  text-align: left;
+  flex: 1;
+}
+.fav-info.is-link:hover .fav-name {
+  color: var(--accent);
+}
+.tr-team-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tr-team-btn:hover {
+  color: var(--accent);
+}
+.nw-tr-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.nw-tr-banner:hover {
+  border-color: var(--accent-border);
+}
+.nw-tr-accent {
+  color: var(--accent);
+  font-weight: 700;
+}
+.bv-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  padding: 2px;
+}
+.bv-crest.has-img {
+  background: rgba(255, 255, 255, 0.92) !important;
+  overflow: hidden;
+}
+.bv-lg-emblem {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 6px;
+  border-radius: 3px;
+}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>// --- 00-core.js
+;(() => {
+const dict = { fr: {}, en: {} };
+const routes = {};
+
+const memStore = {};
+function safeGet(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw === null ? (Object.prototype.hasOwnProperty.call(memStore, key) ? JSON.parse(memStore[key]) : fallback) : JSON.parse(raw);
+  } catch (e) {
+    return Object.prototype.hasOwnProperty.call(memStore, key) ? JSON.parse(memStore[key]) : fallback;
+  }
+}
+
+function safeSet(key, value) {
+  const raw = JSON.stringify(value);
+  memStore[key] = raw;
+  try {
+    window.localStorage.setItem(key, raw);
+  } catch (e) { /* memory fallback active */ }
+}
+
+const initialLang = safeGet('bv.lang', 'fr') === 'en' ? 'en' : 'fr';
+
+const BV = {
+  routes,
+  ui: {},
+  api: {},
+  matchTabs: {},
+  lang: initialLang,
+
+  register(name, render) {
+    if (!name || name.indexOf('-') !== -1) {
+      throw new Error('Route name cannot contain "-": ' + name);
+    }
+    routes[name] = render;
+  },
+
+  parseHash() {
+    const raw = (window.location.hash || '').replace(/^#/, '');
+    if (!raw) return { name: 'matches', id: null };
+    const idx = raw.indexOf('-');
+    const name = idx === -1 ? raw : raw.slice(0, idx);
+    const id = idx === -1 ? null : raw.slice(idx + 1) || null;
+    if (!routes[name]) return { name: 'matches', id: null };
+    return { name, id };
+  },
+
+  _hist: [],
+  go(name, id) {
+    const target = routes[name] ? name : 'matches';
+    const next = '#' + (id ? target + '-' + id : target);
+    const cur = window.location.hash || '#matches';
+    if (cur === next) {
+      BV.rerender();
+      return;
+    }
+    BV._hist.push(cur);
+    if (BV._hist.length > 30) BV._hist.shift();
+    window.location.hash = next;
+  },
+  goBack(fallback) {
+    const prev = BV._hist.pop();
+    if (prev && prev !== window.location.hash) {
+      window.location.hash = prev;
+      return;
+    }
+    BV.go(fallback || 'matches');
+  },
+
+  rerender() {
+    if (typeof BV._render === 'function') BV._render();
+  },
+
+  setLang(lang) {
+    const next = lang === 'en' ? 'en' : 'fr';
+    BV.lang = next;
+    safeSet('bv.lang', next);
+    if (document.documentElement) document.documentElement.lang = next;
+    BV.rerender();
+  },
+
+  addStrings(obj) {
+    ['fr', 'en'].forEach((l) => {
+      const src = (obj && obj[l]) || {};
+      Object.keys(src).forEach((k) => {
+        dict[l][k] = src[k];
+      });
+    });
+  },
+
+  t(key, vars) {
+    const table = dict[BV.lang] || dict.fr;
+    let str = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null;
+    if (str === null) {
+      console.error('Missing i18n key:', key, BV.lang);
+      return key;
+    }
+    if (vars) {
+      Object.keys(vars).forEach((vk) => {
+        str = str.split('{' + vk + '}').join(String(vars[vk]));
+      });
+    }
+    return str;
+  },
+
+  h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        const v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') {
+          el.className = String(v);
+        } else if (k === 'style' && typeof v === 'string') {
+          el.style.cssText = v;
+        } else if (k.startsWith('on') && typeof v === 'function') {
+          el.addEventListener(k.slice(2).toLowerCase(), v);
+        } else if (k === 'value' || k === 'checked' || k === 'disabled') {
+          el[k] = v;
+        } else {
+          el.setAttribute(k, String(v));
+        }
+      });
+    }
+    const append = (c) => {
+      if (c === null || c === undefined || c === false) return;
+      if (Array.isArray(c)) {
+        c.forEach(append);
+      } else if (c && typeof c === 'object' && c.nodeType) {
+        el.appendChild(c);
+      } else {
+        el.appendChild(document.createTextNode(String(c)));
+      }
+    };
+    children.forEach(append);
+    return el;
+  },
+
+  store: {
+    get: safeGet,
+    set: safeSet,
+    reset() {
+      ['bv.favs', 'bv.lang'].forEach((k) => {
+        try { window.localStorage.removeItem(k); } catch (e) { /* ignore */ }
+      });
+    },
+  },
+
+  favs: {
+    _load() {
+      const f = safeGet('bv.favs', null);
+      if (f && Array.isArray(f.match) && Array.isArray(f.team) && Array.isArray(f.league)) {
+        return f;
+      }
+      return { match: [], team: [], league: [] };
+    },
+    has(kind, id) {
+      const list = BV.favs._load()[kind] || [];
+      return list.indexOf(id) !== -1;
+    },
+    list(kind) {
+      return (BV.favs._load()[kind] || []).slice();
+    },
+    toggle(kind, id) {
+      const f = BV.favs._load();
+      if (!f[kind]) return false;
+      const idx = f[kind].indexOf(id);
+      if (idx === -1) f[kind].push(id);
+      else f[kind].splice(idx, 1);
+      safeSet('bv.favs', f);
+      return idx === -1;
+    },
+  },
+
+  time: {
+    hm(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '--:--';
+      return new Intl.DateTimeFormat(BV.lang === 'en' ? 'en-GB' : 'fr-FR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(d);
+    },
+    // Use local date parts so UTC midnight never shifts a match to another day.
+    dayKey(isoOrDate) {
+      const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+      if (Number.isNaN(d.getTime())) return '';
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    },
+    dayLabel(date) {
+      const d = date instanceof Date ? date : new Date(date);
+      const locale = BV.lang === 'en' ? 'en-GB' : 'fr-FR';
+      return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(d).replace('.', '');
+    },
+    dateTime(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const locale = BV.lang === 'en' ? 'en-GB' : 'fr-FR';
+      return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(d);
+    },
+  },
+};
+
+window.BV = BV;
+
+})();
+// --- 10-i18n.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'nav.matches': 'Matchs',
+    'nav.favorites': 'Favoris',
+    'nav.news': 'Actus',
+    'nav.tv': 'Guide TV',
+    'nav.settings': 'Réglages',
+    'common.back': 'Retour',
+    'common.retry': 'Réessayer',
+    'common.table': 'Classement',
+    'common.today': 'AUJ',
+    'common.all': 'Tous',
+    'common.live': 'Direct',
+    'common.tv': 'TV',
+    'common.featured': 'À LA UNE',
+    'common.starAdd': 'Ajouter aux favoris',
+    'common.starRemove': 'Retirer des favoris',
+    'common.close': 'Fermer',
+    'common.search': 'Rechercher',
+    'status.scheduled': 'À venir',
+    'status.live': 'LIVE',
+    'status.ht': 'MT',
+    'status.ft': 'FIN',
+    'status.postponed': 'REP',
+    'status.cancelled': 'ANN',
+    'status.et': 'AP',
+    'status.pen': 'TAB',
+    'state.loading': 'Chargement...',
+    'state.empty': 'Aucune donnée disponible.',
+    'state.error': 'Impossible de charger les données.',
+  },
+  en: {
+    'nav.matches': 'Matches',
+    'nav.favorites': 'Favorites',
+    'nav.news': 'News',
+    'nav.tv': 'TV Guide',
+    'nav.settings': 'Settings',
+    'common.back': 'Back',
+    'common.retry': 'Retry',
+    'common.table': 'Table',
+    'common.today': 'TODAY',
+    'common.all': 'All',
+    'common.live': 'Live',
+    'common.tv': 'TV',
+    'common.featured': 'FEATURED',
+    'common.starAdd': 'Add to favorites',
+    'common.starRemove': 'Remove from favorites',
+    'common.close': 'Close',
+    'common.search': 'Search',
+    'status.scheduled': 'Scheduled',
+    'status.live': 'LIVE',
+    'status.ht': 'HT',
+    'status.ft': 'FT',
+    'status.postponed': 'PPD',
+    'status.cancelled': 'CAN',
+    'status.et': 'AET',
+    'status.pen': 'PEN',
+    'state.loading': 'Loading...',
+    'state.empty': 'No data available.',
+    'state.error': 'Unable to load data.',
+  },
+});
+
+})();
+// --- 20-data.js
+;(() => {
+// Relative timestamps ensure "today" is populated regardless of the date opened.
+function isoOffset(dayOffset, hour, minute) {
+  const d = new Date();
+  d.setHours(hour, minute || 0, 0, 0);
+  d.setDate(d.getDate() + dayOffset);
+  return d.toISOString();
+}
+
+const TEAMS = [
+  { id: 'on', name: 'Olympique Nord', short: 'ON', color: '#2563EB', coach: 'D. Martin', venue: 'Stade du Nord' },
+  { id: 'rc', name: 'Rhine City', short: 'RC', color: '#DC2626', coach: 'K. Meyer', venue: 'Rhine Park' },
+  { id: 'au', name: 'Atlas United', short: 'AU', color: '#D97706', coach: 'S. Haddad', venue: 'Atlas Arena' },
+  { id: 'pa', name: 'Port Azur', short: 'PA', color: '#0284C7', coach: 'M. Rossi', venue: 'Stade Azur' },
+  { id: 'vs', name: 'Val Sport', short: 'VS', color: '#7C3AED', coach: 'L. Dubois', venue: 'Stade Val' },
+  { id: 'lb', name: 'Lakeside Blues', short: 'LB', color: '#16A34A', coach: 'J. Carter', venue: 'Lakeview Ground' },
+  { id: 'hf', name: 'Harbor FC', short: 'HF', color: '#DB2777', coach: 'R. Silva', venue: 'Harbor Dock' },
+  { id: 'sk', name: 'Association Sportive de Saint-Laurent', short: 'SL', color: '#475569', coach: 'A. Bernard', venue: 'Stade Saint-Laurent' },
+];
+
+const LEAGUES = [
+  { id: 'premier-division', name: 'Premier Division' },
+  { id: 'coupe-des-villes', name: 'Coupe des Villes' },
+];
+
+const FULL_LINEUPS = {
+  home: {
+    formation: '4-3-3',
+    xi: [
+      { n: 1, name: 'P. Garnier', x: 8, y: 50 },
+      { n: 2, name: 'M. Diallo', x: 24, y: 18 },
+      { n: 4, name: 'S. Diarra', x: 22, y: 39 },
+      { n: 5, name: 'T. Blanc', x: 22, y: 61 },
+      { n: 3, name: 'L. Roussel', x: 24, y: 82 },
+      { n: 6, name: 'N. Fabre', x: 38, y: 30 },
+      { n: 8, name: 'L. Petit', x: 40, y: 50 },
+      { n: 10, name: 'K. Sahli', x: 38, y: 70 },
+      { n: 7, name: 'E. Vidal', x: 46, y: 20 },
+      { n: 9, name: 'Y. Benali', x: 46, y: 50 },
+      { n: 11, name: 'A. Laurent', x: 46, y: 80 },
+    ],
+    bench: ['T. Morel', 'B. Noel', 'C. Perrin', 'F. Girard'],
+  },
+  away: {
+    formation: '4-4-2',
+    xi: [
+      { n: 1, name: 'O. Becker', x: 92, y: 50 },
+      { n: 2, name: 'P. Schulz', x: 76, y: 18 },
+      { n: 4, name: 'F. Vogel', x: 78, y: 39 },
+      { n: 5, name: 'H. Lang', x: 78, y: 61 },
+      { n: 3, name: 'D. Roth', x: 76, y: 82 },
+      { n: 7, name: 'M. Klein', x: 64, y: 18 },
+      { n: 6, name: 'S. Horn', x: 62, y: 39 },
+      { n: 8, name: 'R. Wolf', x: 62, y: 61 },
+      { n: 11, name: 'T. Koch', x: 64, y: 82 },
+      { n: 9, name: 'J. Weber', x: 54, y: 36 },
+      { n: 10, name: 'A. Braun', x: 54, y: 64 },
+    ],
+    bench: ['K. Frank', 'M. Berg', 'E. Otto'],
+  },
+};
+
+const MATCHES = [
+  {
+    id: 'm-on-rc',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(0, 19, 0),
+    status: 'live',
+    minute: 67,
+    home_team: 'on',
+    away_team: 'rc',
+    score_home: 2,
+    score_away: 1,
+    venue: 'Stade du Nord',
+    is_featured: true,
+    events: [
+      { type: 'goal', minute: 12, player: 'A. Laurent', assist: 'Y. Benali', team_side: 'home' },
+      { type: 'yellow', minute: 34, player: 'M. Klein', assist: null, team_side: 'away' },
+      { type: 'goal', minute: 41, player: 'J. Weber', assist: 'M. Klein', team_side: 'away' },
+      { type: 'goal', minute: 58, player: 'Y. Benali', assist: 'L. Petit', team_side: 'home' },
+      { type: 'sub', minute: 63, player: 'T. Morel', assist: 'K. Sahli', team_side: 'home' },
+    ],
+    lineups: FULL_LINEUPS,
+    stats: {
+      possession: [56, 44],
+      shots: [13, 8],
+      xG: [1.74, 0.92],
+      corners: [6, 3],
+      cards: [1, 2],
+    },
+    broadcasters: [
+      { name: 'Channel One Sport', platform_type: 'tv', region: 'FR', deep_link: 'https://example.com/channel-one' },
+      { name: 'StreamPlus', platform_type: 'streaming', region: 'FR', deep_link: 'https://example.com/streamplus' },
+    ],
+  },
+  {
+    id: 'm-au-pa',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(0, 18, 30),
+    status: 'live',
+    minute: 34,
+    home_team: 'au',
+    away_team: 'pa',
+    score_home: 0,
+    score_away: 0,
+    venue: 'Atlas Arena',
+    is_featured: false,
+    events: [
+      { type: 'yellow', minute: 21, player: 'R. Karim', assist: null, team_side: 'home' },
+    ],
+    stats: {
+      possession: [49, 51],
+      shots: [4, 5],
+      corners: [2, 2],
+      cards: [1, 0],
+    },
+    broadcasters: [
+      { name: 'Channel One Sport', platform_type: 'tv', region: 'FR', deep_link: 'https://example.com/channel-one' },
+    ],
+  },
+  {
+    id: 'm-vs-lb',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(0, 15, 0),
+    status: 'ft',
+    minute: 90,
+    home_team: 'vs',
+    away_team: 'lb',
+    score_home: 3,
+    score_away: 1,
+    venue: 'Stade Val',
+    is_featured: false,
+    events: [
+      { type: 'goal', minute: 19, player: 'D. Simon', assist: 'H. Moreau', team_side: 'home' },
+      { type: 'penalty_goal', minute: 48, player: 'G. Leroy', assist: null, team_side: 'away' },
+      { type: 'goal', minute: 66, player: 'D. Simon', assist: null, team_side: 'home' },
+      { type: 'own_goal', minute: 82, player: 'P. Mason', assist: null, team_side: 'home' },
+    ],
+  },
+  {
+    id: 'm-hf-sk',
+    league_id: 'coupe-des-villes',
+    kick_off_utc: isoOffset(0, 21, 0),
+    status: 'scheduled',
+    minute: null,
+    home_team: 'hf',
+    away_team: 'sk',
+    score_home: null,
+    score_away: null,
+    venue: 'Harbor Dock',
+    is_featured: false,
+    broadcasters: [
+      { name: 'StreamPlus', platform_type: 'streaming', region: 'FR', deep_link: 'https://example.com/streamplus' },
+    ],
+  },
+  {
+    id: 'm-pa-vs',
+    league_id: 'coupe-des-villes',
+    kick_off_utc: isoOffset(0, 16, 45),
+    status: 'ht',
+    minute: 45,
+    home_team: 'pa',
+    away_team: 'vs',
+    score_home: 1,
+    score_away: 1,
+    venue: 'Stade Azur',
+    is_featured: false,
+    broadcasters: [
+      { name: 'Arena 2', platform_type: 'tv', region: 'FR', deep_link: 'https://example.com/arena2' },
+    ],
+  },
+  {
+    id: 'm-lb-hf',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(0, 20, 0),
+    status: 'postponed',
+    minute: null,
+    home_team: 'lb',
+    away_team: 'hf',
+    score_home: null,
+    score_away: null,
+    venue: 'Lakeview Ground',
+    is_featured: false,
+  },
+  {
+    id: 'm-sk-au',
+    league_id: 'coupe-des-villes',
+    kick_off_utc: isoOffset(-1, 20, 45),
+    status: 'ft',
+    minute: 120,
+    home_team: 'sk',
+    away_team: 'au',
+    score_home: 2,
+    score_away: 2,
+    extra_time: true,
+    penalties: [5, 4],
+    venue: 'Stade Saint-Laurent',
+    is_featured: false,
+  },
+  {
+    id: 'm-rc-vs',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(-1, 17, 0),
+    status: 'cancelled',
+    minute: null,
+    home_team: 'rc',
+    away_team: 'vs',
+    score_home: null,
+    score_away: null,
+    venue: 'Rhine Park',
+    is_featured: false,
+  },
+  {
+    id: 'm-on-hf',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(-2, 19, 30),
+    status: 'ft',
+    minute: 90,
+    home_team: 'on',
+    away_team: 'hf',
+    score_home: 2,
+    score_away: 0,
+    venue: 'Stade du Nord',
+    is_featured: false,
+  },
+  {
+    id: 'm-vs-rc',
+    league_id: 'premier-division',
+    kick_off_utc: isoOffset(1, 21, 0),
+    status: 'scheduled',
+    minute: null,
+    home_team: 'vs',
+    away_team: 'rc',
+    score_home: null,
+    score_away: null,
+    venue: 'Stade Val',
+    is_featured: false,
+    broadcasters: [
+      { name: 'Arena 2', platform_type: 'tv', region: 'FR', deep_link: 'https://example.com/arena2' },
+    ],
+  },
+  {
+    id: 'm-on-au',
+    league_id: 'coupe-des-villes',
+    kick_off_utc: isoOffset(2, 20, 0),
+    status: 'scheduled',
+    minute: null,
+    home_team: 'on',
+    away_team: 'au',
+    score_home: null,
+    score_away: null,
+    venue: 'Stade du Nord',
+    is_featured: false,
+    broadcasters: [
+      { name: 'Channel One Sport', platform_type: 'tv', region: 'FR', deep_link: 'https://example.com/channel-one' },
+    ],
+  },
+];
+
+const STANDINGS = [
+  { league_id: 'premier-division', team_id: 'on', p: 18, w: 12, d: 4, l: 2, gf: 34, ga: 14, pts: 40 },
+  { league_id: 'premier-division', team_id: 'rc', p: 18, w: 11, d: 5, l: 2, gf: 31, ga: 15, pts: 38 },
+  { league_id: 'premier-division', team_id: 'au', p: 18, w: 10, d: 4, l: 4, gf: 28, ga: 18, pts: 34 },
+  { league_id: 'premier-division', team_id: 'pa', p: 18, w: 8, d: 6, l: 4, gf: 24, ga: 17, pts: 30 },
+  { league_id: 'premier-division', team_id: 'vs', p: 18, w: 7, d: 5, l: 6, gf: 22, ga: 21, pts: 26 },
+  { league_id: 'premier-division', team_id: 'lb', p: 18, w: 6, d: 4, l: 8, gf: 19, ga: 23, pts: 22 },
+  { league_id: 'premier-division', team_id: 'hf', p: 18, w: 4, d: 6, l: 8, gf: 16, ga: 25, pts: 18 },
+  { league_id: 'premier-division', team_id: 'sk', p: 18, w: 3, d: 4, l: 11, gf: 14, ga: 30, pts: 13 },
+  { league_id: 'coupe-des-villes', team_id: 'on', p: 4, w: 3, d: 1, l: 0, gf: 8, ga: 2, pts: 10 },
+  { league_id: 'coupe-des-villes', team_id: 'au', p: 4, w: 2, d: 2, l: 0, gf: 6, ga: 3, pts: 8 },
+  { league_id: 'coupe-des-villes', team_id: 'hf', p: 4, w: 2, d: 1, l: 1, gf: 5, ga: 4, pts: 7 },
+  { league_id: 'coupe-des-villes', team_id: 'sk', p: 4, w: 1, d: 1, l: 2, gf: 4, ga: 6, pts: 4 },
+];
+
+const ARTICLES = [
+  {
+    id: 'a-1-fr',
+    group_id: 'g-1',
+    lang: 'fr',
+    slug: 'olympique-nord-vise-la-tete',
+    title: 'Olympique Nord vise la tête du classement',
+    lead: 'Un choc décisif face à Rhine City pourrait consolider la première place de Premier Division.',
+    body: [
+      'Porté par son attaque rapide et un pressing constant au Stade du Nord, Olympique Nord aborde ce duel avec confiance.',
+      'Y. Benali et A. Laurent forment un duo très actif dans la surface adverse depuis le début de la saison.',
+      'En face, Rhine City reste solide en transition grâce à la précision de M. Klein et au sens du but de J. Weber.',
+    ],
+    cover_image: null,
+    tags: ['À la une', 'Premier Division'],
+    published_at: isoOffset(0, 14, 0),
+    related_match_ids: ['m-on-rc'],
+    editor: 'BolaVex Desk · Relu par un éditeur',
+    source: 'Données officielles de la compétition',
+  },
+  {
+    id: 'a-1-en',
+    group_id: 'g-1',
+    lang: 'en',
+    slug: 'olympique-nord-push-for-top-spot',
+    title: 'Olympique Nord push for top spot',
+    lead: 'A decisive meeting with Rhine City could cement first place in the Premier Division standings.',
+    body: [
+      'Driven by quick vertical play and high pressing at Stade du Nord, Olympique Nord enter the fixture with momentum.',
+      'Y. Benali and A. Laurent have built a lively partnership inside the box throughout the campaign.',
+      'Rhine City remain dangerous on transitions thanks to M. Klein and the finishing of J. Weber.',
+    ],
+    cover_image: null,
+    tags: ['Lead', 'Premier Division'],
+    published_at: isoOffset(0, 14, 0),
+    related_match_ids: ['m-on-rc'],
+    editor: 'BolaVex Desk · Reviewed by an editor',
+    source: 'Official competition data',
+  },
+  {
+    id: 'a-2-fr',
+    group_id: 'g-2',
+    lang: 'fr',
+    slug: 'atlas-united-milieu-de-retour',
+    title: 'Atlas United : un milieu de retour à l’entraînement',
+    lead: 'L’effectif se renforce avant une série de matchs importants à domicile et à l’extérieur.',
+    body: [
+      'Le staff d’Atlas United a retrouvé une option précieuse dans l’entrejeu cette semaine.',
+      'L’objectif est de conserver de la maîtrise face à Port Azur et d’améliorer la conversion des occasions.',
+    ],
+    cover_image: null,
+    tags: ['Club', 'Premier Division'],
+    published_at: isoOffset(0, 11, 30),
+    related_match_ids: ['m-au-pa'],
+    editor: 'BolaVex Desk · Relu par un éditeur',
+    source: 'Communiqué officiel du club',
+  },
+  {
+    id: 'a-2-en',
+    group_id: 'g-2',
+    lang: 'en',
+    slug: 'atlas-united-midfielder-returns',
+    title: 'Atlas United: midfielder returns to training',
+    lead: 'The squad regains depth ahead of a demanding run of home and away fixtures.',
+    body: [
+      'Atlas United coaching staff welcomed back a key central option during this week’s sessions.',
+      'The focus remains on ball control against Port Azur and sharper finishing in the final third.',
+    ],
+    cover_image: null,
+    tags: ['Club', 'Premier Division'],
+    published_at: isoOffset(0, 11, 30),
+    related_match_ids: ['m-au-pa'],
+    editor: 'BolaVex Desk · Reviewed by an editor',
+    source: 'Official club release',
+  },
+  {
+    id: 'a-3-fr',
+    group_id: 'g-3',
+    lang: 'fr',
+    slug: 'derby-cles-du-soir',
+    title: 'Analyse : les clés du derby de ce soir',
+    lead: 'Harbor FC reçoit Saint-Laurent à 21h00 pour un rendez-vous attendu en Coupe des Villes.',
+    body: [
+      'Ce duel de Coupe des Villes promet un rythme élevé dès le coup d’envoi au Harbor Dock.',
+      'Les coups de pied arrêtés et la gestion des transitions rapides pourraient faire basculer la rencontre.',
+    ],
+    cover_image: null,
+    tags: ['Analyse', 'Coupe des Villes'],
+    published_at: isoOffset(0, 9, 0),
+    related_match_ids: ['m-hf-sk'],
+    editor: 'BolaVex Desk · Relu par un éditeur',
+    source: 'Analyse éditoriale BolaVex',
+  },
+  {
+    id: 'a-3-en',
+    group_id: 'g-3',
+    lang: 'en',
+    slug: 'derby-preview-three-keys',
+    title: 'Derby preview: three keys to tonight’s match',
+    lead: 'Harbor FC host Saint-Laurent at 21:00 in a pivotal Coupe des Villes meeting.',
+    body: [
+      'Tonight’s Coupe des Villes tie promises high intensity from the first whistle at Harbor Dock.',
+      'Set pieces and quick transition control could prove decisive over the ninety minutes.',
+    ],
+    cover_image: null,
+    tags: ['Analysis', 'Coupe des Villes'],
+    published_at: isoOffset(0, 9, 0),
+    related_match_ids: ['m-hf-sk'],
+    editor: 'BolaVex Desk · Reviewed by an editor',
+    source: 'BolaVex editorial desk',
+  },
+];
+
+BV.MOCK = {
+  teams: TEAMS,
+  leagues: LEAGUES,
+  matches: MATCHES,
+  standings: STANDINGS,
+  articles: ARTICLES,
+};
+
+})();
+// --- 30-api.js
+;(() => {
+const apiCache = {};
+const apiMeta = { mode: 'mock', stale: false, updatedAt: null };
+
+function clone(val) {
+  if (val === undefined || val === null) return val;
+  return JSON.parse(JSON.stringify(val));
+}
+
+function byKickOff(a, b) {
+  return new Date(a.kick_off_utc).getTime() - new Date(b.kick_off_utc).getTime();
+}
+
+function isLiveMode() {
+  return Boolean(window.BV_API_BASE) || window.BV_API_MODE === 'live';
+}
+
+function requestJson(path, fallbackFn) {
+  if (!isLiveMode() || typeof window.fetch !== 'function') {
+    apiMeta.mode = 'mock';
+    apiMeta.stale = false;
+    apiMeta.updatedAt = new Date().toISOString();
+    return Promise.resolve(clone(fallbackFn()));
+  }
+  const base = window.BV_API_BASE || '';
+  const url = base + path;
+  return window.fetch(url, { headers: { accept: 'application/json' } })
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then((payload) => {
+      const data = payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : payload;
+      apiCache[url] = { data, updatedAt: (payload && payload.updatedAt) || new Date().toISOString() };
+      apiMeta.mode = 'live';
+      apiMeta.stale = Boolean(payload && payload.stale);
+      apiMeta.updatedAt = apiCache[url].updatedAt;
+      return clone(data);
+    })
+    .catch(() => {
+      // Serve last cached payload marked stale before falling back to mock.
+      if (apiCache[url]) {
+        apiMeta.mode = 'live';
+        apiMeta.stale = true;
+        apiMeta.updatedAt = apiCache[url].updatedAt;
+        return clone(apiCache[url].data);
+      }
+      apiMeta.mode = 'mock';
+      apiMeta.stale = true;
+      return clone(fallbackFn());
+    });
+}
+
+BV.api = {
+  getMeta() {
+    return clone(apiMeta);
+  },
+
+  getMatches(dayKey) {
+    const q = dayKey ? '?day=' + encodeURIComponent(dayKey) : '';
+    return requestJson('/api/matches' + q, () => {
+      const list = (BV.MOCK.matches || []).filter((m) => !dayKey || BV.time.dayKey(m.kick_off_utc) === dayKey);
+      return list.slice().sort(byKickOff);
+    });
+  },
+
+  getMatch(id) {
+    return requestJson('/api/match?id=' + encodeURIComponent(id || ''), () => {
+      return (BV.MOCK.matches || []).find((m) => m.id === id) || null;
+    });
+  },
+
+  getStandings(leagueId) {
+    return requestJson('/api/standings?league=' + encodeURIComponent(leagueId || ''), () => {
+      return (BV.MOCK.standings || [])
+        .filter((r) => r.league_id === leagueId)
+        .slice()
+        .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+    });
+  },
+
+  getArticles(lang) {
+    const target = lang === 'en' ? 'en' : 'fr';
+    return requestJson('/api/articles?lang=' + encodeURIComponent(target), () => {
+      return (BV.MOCK.articles || [])
+        .filter((a) => a.lang === target)
+        .slice()
+        .sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime());
+    });
+  },
+
+  getArticle(id) {
+    return requestJson('/api/articles?id=' + encodeURIComponent(id || ''), () => {
+      return (BV.MOCK.articles || []).find((a) => a.id === id) || null;
+    });
+  },
+
+  getBroadcasts(dayKey) {
+    const q = dayKey ? '?day=' + encodeURIComponent(dayKey) : '';
+    return requestJson('/api/broadcasts' + q, () => {
+      return (BV.MOCK.matches || []).filter((m) => {
+        const hasTv = Array.isArray(m.broadcasters) && m.broadcasters.length > 0;
+        if (!hasTv) return false;
+        return !dayKey || BV.time.dayKey(m.kick_off_utc) === dayKey;
+      }).slice().sort(byKickOff);
+    });
+  },
+
+  getTeam(id) {
+    return requestJson('/api/team?id=' + encodeURIComponent(id || ''), () => {
+      return (BV.MOCK.teams || []).find((t) => t.id === id) || null;
+    });
+  },
+
+  getLeagues() {
+    return requestJson('/api/leagues', () => BV.MOCK.leagues || []);
+  },
+
+  getTeams() {
+    return requestJson('/api/teams', () => BV.MOCK.teams || []);
+  },
+};
+
+})();
+// --- 35-live.js
+;(() => {
+// Live polling controller (T105): pauses when tab is hidden or no live match exists.
+let timerId = null;
+let activeCallback = null;
+let hasLiveFlag = false;
+let bound = false;
+const POLL_MS = 30000;
+
+function stopTimer() {
+  if (timerId !== null) {
+    window.clearInterval(timerId);
+    timerId = null;
+  }
+}
+
+function startTimer() {
+  stopTimer();
+  if (!activeCallback || !hasLiveFlag || document.hidden) return;
+  timerId = window.setInterval(() => {
+    if (!document.hidden && hasLiveFlag && activeCallback) {
+      activeCallback();
+    }
+  }, POLL_MS);
+}
+
+function onVisibility() {
+  if (document.hidden) stopTimer();
+  else startTimer();
+}
+
+BV.live = {
+  intervalMs: POLL_MS,
+  start(hasLive, onTick) {
+    if (!bound && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+      bound = true;
+    }
+    hasLiveFlag = Boolean(hasLive);
+    activeCallback = typeof onTick === 'function' ? onTick : null;
+    startTimer();
+  },
+  setHasLive(hasLive) {
+    hasLiveFlag = Boolean(hasLive);
+    if (!hasLiveFlag) stopTimer();
+    else startTimer();
+  },
+  stop() {
+    activeCallback = null;
+    hasLiveFlag = false;
+    stopTimer();
+  },
+};
+
+})();
+// --- 36-sync.js
+;(() => {
+// Cloud sync adapter (T106): merges local and cloud favorites without ever deleting local on error.
+// Firebase web config is a public client identifier; add the Firebase SDK URL in index.html
+// and allow-list it in tools/check.py (owner action) to activate live Firestore sync.
+
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyB-NmvMpS0xIcmVoWpGTBhWxl1xcp2W7vk',
+  authDomain: 'bolavex-dev.firebaseapp.com',
+  projectId: 'bolavex-dev',
+  storageBucket: 'bolavex-dev.firebasestorage.app',
+  messagingSenderId: '993544447502',
+  appId: '1:993544447502:web:c081eb80b10fa2f8517e5f',
+  measurementId: 'G-7BVVHGR6X7',
+};
+
+function mergeUnique(a, b) {
+  const seen = {};
+  const out = [];
+  (a || []).concat(b || []).forEach((id) => {
+    if (id && !seen[id]) {
+      seen[id] = true;
+      out.push(id);
+    }
+  });
+  return out;
+}
+
+function mergeFavs(local, cloud) {
+  return {
+    match: mergeUnique(local && local.match, cloud && cloud.match),
+    team: mergeUnique(local && local.team, cloud && cloud.team),
+    league: mergeUnique(local && local.league, cloud && cloud.league),
+  };
+}
+
+let adapter = null;
+
+BV.sync = {
+  firebaseConfig: FIREBASE_CONFIG,
+
+  isConfigured() {
+    return Boolean(adapter);
+  },
+
+  registerAdapter(cloudAdapter) {
+    adapter = cloudAdapter;
+  },
+
+  mergeFavs,
+
+  syncFavorites() {
+    const local = {
+      match: BV.favs.list('match'),
+      team: BV.favs.list('team'),
+      league: BV.favs.list('league'),
+    };
+    if (!adapter || typeof adapter.readFavorites !== 'function') {
+      return Promise.resolve({ synced: false, favs: local });
+    }
+    return adapter.readFavorites()
+      .then((cloud) => {
+        const merged = mergeFavs(local, cloud);
+        BV.store.set('bv.favs', merged);
+        if (typeof adapter.writeFavorites === 'function') {
+          return adapter.writeFavorites(merged).then(() => ({ synced: true, favs: merged }));
+        }
+        return { synced: true, favs: merged };
+      })
+      .catch(() => ({ synced: false, favs: local }));
+  },
+};
+
+})();
+// --- 37-alerts.js
+;(() => {
+// Alert rules and push opt-in (T109 / F-02). Never requests permission automatically.
+const DEFAULT_RULES = {
+  kickoff: true,
+  goal: true,
+  red: true,
+  ft: true,
+  lineup: false,
+  news: false,
+};
+
+BV.alerts = {
+  getRules() {
+    const saved = BV.store.get('bv.alerts', null);
+    return Object.assign({}, DEFAULT_RULES, saved || {});
+  },
+
+  setRule(key, enabled) {
+    if (!Object.prototype.hasOwnProperty.call(DEFAULT_RULES, key)) return BV.alerts.getRules();
+    const next = BV.alerts.getRules();
+    next[key] = Boolean(enabled);
+    BV.store.set('bv.alerts', next);
+    return next;
+  },
+
+  permissionState() {
+    if (typeof window.Notification === 'undefined') return 'unsupported';
+    return window.Notification.permission;
+  },
+
+  requestPermission() {
+    if (typeof window.Notification === 'undefined') return Promise.resolve('unsupported');
+    if (window.Notification.permission === 'granted') {
+      BV.store.set('bv.pushEnabled', true);
+      return Promise.resolve('granted');
+    }
+    return window.Notification.requestPermission()
+      .then((res) => {
+        BV.store.set('bv.pushEnabled', res === 'granted');
+        return res;
+      })
+      .catch(() => 'denied');
+  },
+
+  unsubscribe() {
+    BV.store.set('bv.pushEnabled', false);
+    return Promise.resolve(true);
+  },
+
+  isSubscribed() {
+    return Boolean(BV.store.get('bv.pushEnabled', false));
+  },
+};
+
+})();
+// --- 38-reminders.js
+;(() => {
+// Match kick-off reminders (T111 / T-03). Stored locally until push worker is connected.
+BV.reminders = {
+  list() {
+    const saved = BV.store.get('bv.reminders', []);
+    return Array.isArray(saved) ? saved.slice() : [];
+  },
+
+  has(matchId) {
+    return BV.reminders.list().indexOf(matchId) !== -1;
+  },
+
+  toggle(matchId) {
+    const list = BV.reminders.list();
+    const idx = list.indexOf(matchId);
+    if (idx === -1) list.push(matchId);
+    else list.splice(idx, 1);
+    BV.store.set('bv.reminders', list);
+    return idx === -1;
+  },
+
+  clear() {
+    BV.store.set('bv.reminders', []);
+  },
+};
+
+})();
+// --- 40-ui.js
+;(() => {
+function makeBrand() {
+  return BV.h('span', { class: 'bv-brand' },
+    'Bola',
+    BV.h('span', { class: 'bv-brand-accent' }, 'Vex')
+  );
+}
+
+function timeText(match) {
+  if (match.status === 'live') return (match.minute || 0) + "'";
+  if (match.status === 'ht') return BV.t('status.ht');
+  if (match.status === 'ft') {
+    if (match.penalties) return BV.t('status.ft') + ' ' + BV.t('status.pen');
+    if (match.extra_time) return BV.t('status.ft') + ' ' + BV.t('status.et');
+    return BV.t('status.ft');
+  }
+  if (match.status === 'postponed') return BV.t('status.postponed');
+  if (match.status === 'cancelled') return BV.t('status.cancelled');
+  return BV.time.hm(match.kick_off_utc);
+}
+
+function showScore(match) {
+  return match.status === 'live' || match.status === 'ht' || match.status === 'ft';
+}
+
+BV.ui = {
+  brand: makeBrand,
+
+  header(title, actions, opts) {
+    const showBack = opts && opts.onBack;
+    const isBrand = title === 'BolaVex';
+    return BV.h('header', { class: 'bv-header' },
+      BV.h('div', { class: 'bv-header-left' },
+        showBack ? BV.h('button', {
+          type: 'button',
+          class: 'bv-icon-btn',
+          'aria-label': BV.t('common.back'),
+          onClick: opts.onBack,
+        }, '‹') : null,
+        isBrand
+          ? BV.h('h1', { class: 'bv-header-title' }, makeBrand())
+          : BV.h('h1', { class: 'bv-header-title' }, title || '')
+      ),
+      actions && actions.length
+        ? BV.h('div', { class: 'bv-header-actions' }, actions)
+        : null
+    );
+  },
+
+  nav(active) {
+    const items = [
+      { id: 'matches', icon: '◎', label: BV.t('nav.matches') },
+      { id: 'favorites', icon: '☆', label: BV.t('nav.favorites') },
+      { id: 'news', icon: '▤', label: BV.t('nav.news') },
+      { id: 'tv', icon: '▣', label: BV.t('nav.tv') },
+    ];
+    return BV.h('nav', { class: 'bv-nav', 'aria-label': 'Navigation' },
+      items.map((it) => BV.h('button', {
+        type: 'button',
+        class: 'bv-nav-btn' + (active === it.id ? ' is-active' : ''),
+        'aria-current': active === it.id ? 'page' : false,
+        onClick: () => BV.go(it.id),
+      },
+      BV.h('span', { class: 'bv-nav-icon', 'aria-hidden': 'true' }, it.icon),
+      BV.h('span', null, it.label)
+      ))
+    );
+  },
+
+  chip(label, active, onClick) {
+    return BV.h('button', {
+      type: 'button',
+      class: 'bv-chip' + (active ? ' is-active' : ''),
+      'aria-pressed': active ? 'true' : 'false',
+      onClick,
+    }, label);
+  },
+
+  tabs(items, active, onPick) {
+    return BV.h('div', { class: 'bv-tabs', role: 'tablist' },
+      items.map((it) => BV.h('button', {
+        type: 'button',
+        role: 'tab',
+        class: 'bv-tab' + (active === it.id ? ' is-active' : ''),
+        'aria-selected': active === it.id ? 'true' : 'false',
+        onClick: () => onPick(it.id),
+      }, it.label))
+    );
+  },
+
+  crest(team, large) {
+    const bg = (team && team.color) || 'var(--surface-3)';
+    const txt = (team && team.short) || '?';
+    const url = team && team.crest;
+    if (url && /^https?:\/\//i.test(url)) {
+      const wrap = BV.h('span', {
+        class: 'bv-crest has-img' + (large ? ' bv-crest-lg' : ''),
+        'aria-hidden': 'true',
+      });
+      const img = BV.h('img', {
+        class: 'bv-crest-img',
+        src: url,
+        alt: (team && team.name) || txt,
+        loading: 'lazy',
+      });
+      img.onerror = () => {
+        wrap.classList.remove('has-img');
+        wrap.style.background = bg;
+        wrap.replaceChildren(document.createTextNode(txt));
+      };
+      wrap.appendChild(img);
+      return wrap;
+    }
+    return BV.h('span', {
+      class: 'bv-crest' + (large ? ' bv-crest-lg' : ''),
+      style: 'background:' + bg,
+      'aria-hidden': 'true',
+    }, txt);
+  },
+
+  star(kind, id, onChange) {
+    const btn = BV.h('button', {
+      type: 'button',
+      class: 'bv-star' + (BV.favs.has(kind, id) ? ' is-fav' : ''),
+      'aria-label': BV.favs.has(kind, id) ? BV.t('common.starRemove') : BV.t('common.starAdd'),
+      onClick(e) {
+        e.stopPropagation();
+        const added = BV.favs.toggle(kind, id);
+        btn.className = 'bv-star' + (added ? ' is-fav' : '');
+        btn.textContent = added ? '★' : '☆';
+        btn.setAttribute('aria-label', added ? BV.t('common.starRemove') : BV.t('common.starAdd'));
+        if (typeof onChange === 'function') onChange(added);
+      },
+    }, BV.favs.has(kind, id) ? '★' : '☆');
+    return btn;
+  },
+
+  matchCard(match, teamsById, onStarChange) {
+    const home = teamsById[match.home_team] || { id: match.home_team, name: match.home_name || match.home_team, short: match.home_short || '?', crest: match.home_crest || '' };
+    const away = teamsById[match.away_team] || { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
+    const scored = showScore(match);
+    const isLive = match.status === 'live' || match.status === 'ht';
+    return BV.h('div', { class: 'bv-match-row' },
+      BV.h('button', {
+        type: 'button',
+        class: 'bv-match-open',
+        onClick: () => BV.go('match', match.id),
+      },
+      BV.h('span', { class: 'bv-match-time num' + (isLive ? ' is-live' : '') }, timeText(match)),
+      BV.h('span', { class: 'bv-match-teams' },
+        BV.h('span', { class: 'bv-match-side' },
+          BV.ui.crest(home),
+          BV.h('span', { class: 'bv-team-name' }, home.name),
+          scored ? BV.h('span', { class: 'bv-score num' }, String(match.score_home)) : null
+        ),
+        BV.h('span', { class: 'bv-match-side' },
+          BV.ui.crest(away),
+          BV.h('span', { class: 'bv-team-name' }, away.name),
+          scored ? BV.h('span', { class: 'bv-score num' }, String(match.score_away)) : null
+        )
+      )
+      ),
+      BV.ui.star('match', match.id, onStarChange)
+    );
+  },
+
+  leagueGroup(league, matches, teamsById, onStarChange) {
+    return BV.h('section', { class: 'bv-group' },
+      BV.h('div', { class: 'bv-group-head' },
+        BV.h('span', { class: 'bv-group-name' },
+          league.emblem && /^https?:\/\//i.test(league.emblem) ? BV.h('img', { class: 'bv-lg-emblem', src: league.emblem, alt: '' }) : null,
+          league.name
+        ),
+        BV.h('button', {
+          type: 'button',
+          class: 'bv-group-link',
+          onClick: () => BV.go('standings', league.id),
+        }, BV.t('common.table') + ' ›')
+      ),
+      matches.map((m) => BV.ui.matchCard(m, teamsById, onStarChange))
+    );
+  },
+
+  loading() {
+    return BV.h('div', { class: 'bv-loading', 'aria-busy': 'true' },
+      BV.h('div', { class: 'bv-skel' }),
+      BV.h('div', { class: 'bv-skel' }),
+      BV.h('div', { class: 'bv-skel' })
+    );
+  },
+
+  empty(msgKey) {
+    return BV.h('div', { class: 'bv-state' },
+      BV.h('p', { class: 'bv-state-msg' }, BV.t(msgKey || 'state.empty'))
+    );
+  },
+
+  error(msgKey, retry) {
+    return BV.h('div', { class: 'bv-state' },
+      BV.h('p', { class: 'bv-state-msg' }, BV.t(msgKey || 'state.error')),
+      retry ? BV.h('button', {
+        type: 'button',
+        class: 'bv-btn bv-btn-primary',
+        onClick: retry,
+      }, BV.t('common.retry')) : null
+    );
+  },
+};
+
+})();
+// --- 45-match-tabs.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'match.summary': 'Résumé',
+    'match.lineups': 'Compos',
+    'match.stats': 'Stats',
+    'match.table': 'Tableau',
+    'match.noEvents': 'Aucun événement enregistré pour ce match.',
+    'match.noLineups': 'Compositions non disponibles pour ce match.',
+    'match.noStats': 'Statistiques non disponibles pour ce match.',
+    'match.noTable': 'Classement non disponible.',
+    'match.bench': 'Remplaçants',
+    'match.possession': 'Possession',
+    'match.shots': 'Tirs',
+    'match.xg': 'xG',
+    'match.corners': 'Corners',
+    'match.cards': 'Cartons',
+    'match.yellow': 'Carton jaune',
+    'match.red': 'Carton rouge',
+    'match.sub': 'Remplacement',
+    'match.penGoal': 'Penalty',
+    'match.ownGoal': 'But c.s.c.',
+    'table.team': 'Équipe',
+    'table.p': 'MJ',
+    'table.w': 'G',
+    'table.d': 'N',
+    'table.l': 'P',
+    'table.pts': 'Pts',
+  },
+  en: {
+    'match.summary': 'Summary',
+    'match.lineups': 'Lineups',
+    'match.stats': 'Stats',
+    'match.table': 'Table',
+    'match.noEvents': 'No events recorded for this match.',
+    'match.noLineups': 'Lineups are not available for this match.',
+    'match.noStats': 'Stats are not available for this match.',
+    'match.noTable': 'Standings are not available.',
+    'match.bench': 'Bench',
+    'match.possession': 'Possession',
+    'match.shots': 'Shots',
+    'match.xg': 'xG',
+    'match.corners': 'Corners',
+    'match.cards': 'Cards',
+    'match.yellow': 'Yellow card',
+    'match.red': 'Red card',
+    'match.sub': 'Substitution',
+    'match.penGoal': 'Penalty',
+    'match.ownGoal': 'Own goal',
+    'table.team': 'Team',
+    'table.p': 'P',
+    'table.w': 'W',
+    'table.d': 'D',
+    'table.l': 'L',
+    'table.pts': 'Pts',
+  },
+});
+
+function eventIcon(type) {
+  if (type === 'goal' || type === 'penalty_goal' || type === 'own_goal') return '⚽';
+  if (type === 'yellow') return '🟨';
+  if (type === 'red') return '🟥';
+  if (type === 'sub') return '⇄';
+  return '•';
+}
+
+function eventDetail(ev) {
+  if (ev.type === 'sub' && ev.assist) return BV.t('match.sub') + ': ' + ev.assist;
+  if (ev.type === 'yellow') return BV.t('match.yellow');
+  if (ev.type === 'red') return BV.t('match.red');
+  if (ev.type === 'penalty_goal') return BV.t('match.penGoal');
+  if (ev.type === 'own_goal') return BV.t('match.ownGoal');
+  if (ev.assist) return ev.assist;
+  return '';
+}
+
+function statRow(label, pair, isPct) {
+  const h = Number(pair[0]) || 0;
+  const a = Number(pair[1]) || 0;
+  const total = h + a || 1;
+  const hp = Math.round((h / total) * 100);
+  const ap = Math.round((a / total) * 100);
+  return BV.h('div', { class: 'st-row' },
+    BV.h('div', { class: 'st-head' },
+      BV.h('span', { class: 'st-val-h num' }, isPct ? h + '%' : String(pair[0])),
+      BV.h('span', { class: 'st-lbl' }, label),
+      BV.h('span', { class: 'st-val-a num' }, isPct ? a + '%' : String(pair[1]))
+    ),
+    BV.h('div', { class: 'st-bars' },
+      BV.h('div', { class: 'st-track-h' }, BV.h('div', { class: 'st-fill-h', style: 'width:' + hp + '%' })),
+      BV.h('div', { class: 'st-track-a' }, BV.h('div', { class: 'st-fill-a', style: 'width:' + ap + '%' }))
+    )
+  );
+}
+
+BV.matchTabs = {
+  summary(match) {
+    if (!match || !match.events || !match.events.length) {
+      return BV.ui.empty('match.noEvents');
+    }
+    const sorted = match.events.slice().sort((a, b) => b.minute - a.minute);
+    return BV.h('div', { class: 'ev-list' },
+      sorted.map((ev) => BV.h('div', { class: 'ev-row' + (ev.team_side === 'away' ? ' is-away' : '') },
+        BV.h('span', { class: 'ev-min num' }, ev.minute + "'"),
+        BV.h('span', { class: 'ev-icon', 'aria-hidden': 'true' }, eventIcon(ev.type)),
+        BV.h('div', { class: 'ev-info' },
+          BV.h('div', { class: 'ev-player' }, ev.player),
+          eventDetail(ev) ? BV.h('div', { class: 'ev-sub' }, eventDetail(ev)) : null
+        )
+      ))
+    );
+  },
+
+  lineups(match) {
+    const lu = match && match.lineups;
+    if (!lu || !lu.home || !lu.away) return BV.ui.empty('match.noLineups');
+    const dots = [];
+    (lu.home.xi || []).forEach((p) => {
+      dots.push(BV.h('span', {
+        class: 'lu-dot is-home num',
+        style: 'left:' + p.x + '%;top:' + p.y + '%',
+        title: p.name,
+      }, String(p.n)));
+    });
+    (lu.away.xi || []).forEach((p) => {
+      dots.push(BV.h('span', {
+        class: 'lu-dot is-away num',
+        style: 'left:' + p.x + '%;top:' + p.y + '%',
+        title: p.name,
+      }, String(p.n)));
+    });
+    return BV.h('div', null,
+      BV.h('div', { class: 'lu-forms num' },
+        BV.h('span', null, lu.home.formation || ''),
+        BV.h('span', null, BV.t('match.lineups')),
+        BV.h('span', null, lu.away.formation || '')
+      ),
+      BV.h('div', { class: 'lu-pitch' },
+        BV.h('div', { class: 'lu-mid' }),
+        BV.h('div', { class: 'lu-circle' }),
+        dots
+      ),
+      BV.h('div', { class: 'lu-bench' },
+        BV.h('div', { class: 'lu-bench-col' },
+          BV.h('p', { class: 'lu-bench-title' }, BV.t('match.bench') + ' (H)'),
+          (lu.home.bench || []).map((n) => BV.h('div', { class: 'lu-bench-item' }, n))
+        ),
+        BV.h('div', { class: 'lu-bench-col' },
+          BV.h('p', { class: 'lu-bench-title' }, BV.t('match.bench') + ' (A)'),
+          (lu.away.bench || []).map((n) => BV.h('div', { class: 'lu-bench-item' }, n))
+        )
+      )
+    );
+  },
+
+  stats(match) {
+    const s = match && match.stats;
+    if (!s) return BV.ui.empty('match.noStats');
+    return BV.h('div', { class: 'bv-card' },
+      s.possession ? statRow(BV.t('match.possession'), s.possession, true) : null,
+      s.shots ? statRow(BV.t('match.shots'), s.shots, false) : null,
+      s.xG ? statRow(BV.t('match.xg'), s.xG, false) : null,
+      s.corners ? statRow(BV.t('match.corners'), s.corners, false) : null,
+      s.cards ? statRow(BV.t('match.cards'), s.cards, false) : null
+    );
+  },
+
+  table(rows, teamsById, highlightIds) {
+    if (!rows || !rows.length) return BV.ui.empty('match.noTable');
+    const hi = highlightIds || [];
+    return BV.h('div', { class: 'stbl' },
+      BV.h('div', { class: 'stbl-head' },
+        BV.h('span', { class: 'stbl-pos' }, '#'),
+        BV.h('span', { class: 'stbl-team' }, BV.t('table.team')),
+        BV.h('span', { class: 'stbl-num' }, BV.t('table.p')),
+        BV.h('span', { class: 'stbl-num' }, BV.t('table.w')),
+        BV.h('span', { class: 'stbl-num' }, BV.t('table.d')),
+        BV.h('span', { class: 'stbl-num' }, BV.t('table.l')),
+        BV.h('span', { class: 'stbl-num stbl-pts' }, BV.t('table.pts'))
+      ),
+      rows.map((r, i) => {
+        const tm = teamsById[r.team_id] || { id: r.team_id, name: r.team_name || r.team_id, short: r.short || '?', crest: r.crest || '' };
+        const isHi = hi.indexOf(r.team_id) !== -1;
+        return BV.h('button', {
+          type: 'button',
+          class: 'stbl-row is-link' + (isHi ? ' is-hi' : ''),
+          onClick: () => BV.go('team', r.team_id),
+        },
+          BV.h('span', { class: 'stbl-pos num' }, String(i + 1)),
+          BV.h('span', { class: 'stbl-team' },
+            BV.ui.crest(tm),
+            BV.h('span', { class: 'stbl-name' }, tm.name)
+          ),
+          BV.h('span', { class: 'stbl-num num' }, String(r.p)),
+          BV.h('span', { class: 'stbl-num num' }, String(r.w)),
+          BV.h('span', { class: 'stbl-num num' }, String(r.d)),
+          BV.h('span', { class: 'stbl-num num' }, String(r.l)),
+          BV.h('span', { class: 'stbl-num stbl-pts num' }, String(r.pts))
+        );
+      })
+    );
+  },
+};
+
+})();
+// --- article.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'article.notFound': 'Article introuvable.',
+    'article.source': 'Source : {s}',
+    'article.related': 'Match lié',
+    'article.copy': 'Copier le post',
+    'article.share': 'Partager',
+    'article.copied': 'Post copié !',
+    'article.copyFail': 'Copie impossible.',
+  },
+  en: {
+    'article.notFound': 'Article not found.',
+    'article.source': 'Source: {s}',
+    'article.related': 'Related match',
+    'article.copy': 'Copy social post',
+    'article.share': 'Share',
+    'article.copied': 'Post copied!',
+    'article.copyFail': 'Could not copy.',
+  },
+});
+
+function buildPost(article) {
+  return article.title + ' — ' + article.lead + ' #Football #BolaVex';
+}
+
+function copyText(text, statusEl) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text)
+      .then(() => { statusEl.textContent = BV.t('article.copied'); })
+      .catch(() => { statusEl.textContent = BV.t('article.copyFail'); });
+    return;
+  }
+  statusEl.textContent = BV.t('article.copyFail');
+}
+
+BV.register('article', (id) => {
+  const wrap = BV.h('div', { class: 'screen-article' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const header = BV.ui.header('', [], { onBack: () => BV.goBack('matches') });
+  wrap.append(header, body);
+
+  function load() {
+    Promise.all([
+      BV.api.getArticle(id),
+      BV.api.getArticles('fr'),
+      BV.api.getArticles('en'),
+      BV.api.getTeams(),
+      BV.api.getMatches(null),
+    ]).then(([art, frList, enList, teams, matches]) => {
+      if (!art) {
+        body.replaceChildren(
+          BV.ui.empty('article.notFound'),
+          BV.h('div', { style: 'text-align:center' },
+            BV.h('button', { type: 'button', class: 'bv-btn', onClick: () => BV.go('news') }, BV.t('common.back'))
+          )
+        );
+        return;
+      }
+
+      const otherLang = art.lang === 'fr' ? 'en' : 'fr';
+      const otherList = otherLang === 'fr' ? frList : enList;
+      const twin = otherList.find((x) => x.group_id === art.group_id);
+
+      const switchBtn = BV.h('button', {
+        type: 'button',
+        class: 'bv-chip',
+        onClick() {
+          BV.setLang(otherLang);
+          if (twin) BV.go('article', twin.id);
+        },
+      }, otherLang.toUpperCase());
+
+      wrap.replaceChildren(
+        BV.ui.header(BV.t('nav.news'), [switchBtn], { onBack: () => BV.go('news') }),
+        body
+      );
+
+      const teamsById = {};
+      teams.forEach((t) => { teamsById[t.id] = t; });
+      const related = (art.related_match_ids || [])
+        .map((mid) => matches.find((m) => m.id === mid))
+        .filter(Boolean);
+
+      const toast = BV.h('div', { class: 'art-toast', 'aria-live': 'polite' });
+      const postText = buildPost(art);
+
+      const cover = BV.h('div', { class: 'art-hero nw-cover nw-cover-1', 'aria-hidden': 'true' },
+        BV.h('div', { class: 'nw-pitch-ring' }, BV.h('span', { class: 'nw-pitch-ball' }))
+      );
+
+      const relBox = related.length
+        ? BV.h('section', null,
+          BV.h('h2', { class: 'fav-sec-title' }, BV.t('article.related')),
+          BV.h('div', { class: 'fav-list-card' },
+            related.map((m) => BV.ui.matchCard(m, teamsById))
+          )
+        )
+        : null;
+
+      body.replaceChildren(
+        cover,
+        BV.h('h1', { class: 'art-title' }, art.title),
+        BV.h('div', { class: 'art-meta' }, (art.editor || '') + ' · ' + BV.time.dateTime(art.published_at)),
+        BV.h('p', { class: 'art-lead' }, art.lead),
+        (art.body || []).map((p) => BV.h('p', { class: 'art-p' }, p)),
+        BV.h('div', { class: 'art-source' }, BV.t('article.source', { s: art.source || '-' })),
+        relBox,
+        BV.h('div', { class: 'art-actions' },
+          BV.h('button', {
+            type: 'button',
+            class: 'bv-btn bv-btn-primary',
+            onClick: () => copyText(postText, toast),
+          }, BV.t('article.copy')),
+          BV.h('button', {
+            type: 'button',
+            class: 'bv-btn',
+            onClick() {
+              if (navigator.share) {
+                navigator.share({ title: art.title, text: postText }).catch(() => {});
+              } else {
+                copyText(postText, toast);
+              }
+            },
+          }, BV.t('article.share'))
+        ),
+        toast
+      );
+    }).catch(() => {
+      body.replaceChildren(BV.ui.error('state.error', load));
+    });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- favorites.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'fav.title': 'Favoris',
+    'fav.matches': 'Matchs suivis',
+    'fav.teams': 'Équipes',
+    'fav.leagues': 'Compétitions',
+    'fav.emptyMatches': 'Aucun match en favori. Touchez ☆ sur un match.',
+  },
+  en: {
+    'fav.title': 'Favorites',
+    'fav.matches': 'Starred matches',
+    'fav.teams': 'Teams',
+    'fav.leagues': 'Competitions',
+    'fav.emptyMatches': 'No starred matches yet. Tap ☆ on any match.',
+  },
+});
+
+BV.register('favorites', () => {
+  const wrap = BV.h('div', { class: 'screen-favorites' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const header = BV.ui.header(BV.t('fav.title'), [
+    BV.h('button', {
+      type: 'button',
+      class: 'bv-icon-btn',
+      'aria-label': BV.t('nav.settings'),
+      onClick: () => BV.go('settings'),
+    }, '☰'),
+  ]);
+  wrap.append(header, body);
+
+  function load() {
+    Promise.all([BV.api.getMatches(null), BV.api.getTeams(), BV.api.getLeagues()])
+      .then(([matches, teams, leagues]) => {
+        const teamsById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+        const favMatchIds = BV.favs.list('match');
+        const favMatches = matches.filter((m) => favMatchIds.indexOf(m.id) !== -1);
+
+        const matchSection = BV.h('section', null,
+          BV.h('h2', { class: 'fav-sec-title' }, BV.t('fav.matches')),
+          favMatches.length
+            ? BV.h('div', { class: 'fav-list-card' },
+              favMatches.map((m) => BV.ui.matchCard(m, teamsById, () => load()))
+            )
+            : BV.h('div', { class: 'bv-card' }, BV.ui.empty('fav.emptyMatches'))
+        );
+
+        const teamSection = BV.h('section', null,
+          BV.h('h2', { class: 'fav-sec-title' }, BV.t('fav.teams')),
+          BV.h('div', { class: 'fav-list-card' },
+            teams.map((tm) => BV.h('div', { class: 'fav-row' },
+              BV.h('button', {
+                type: 'button',
+                class: 'fav-info is-link',
+                onClick: () => BV.go('team', tm.id),
+              },
+                BV.ui.crest(tm),
+                BV.h('span', { class: 'fav-name' }, tm.name)
+              ),
+              BV.ui.star('team', tm.id)
+            ))
+          )
+        );
+
+        const leagueSection = BV.h('section', null,
+          BV.h('h2', { class: 'fav-sec-title' }, BV.t('fav.leagues')),
+          BV.h('div', { class: 'fav-list-card' },
+            leagues.map((lg) => BV.h('div', { class: 'fav-row' },
+              BV.h('div', { class: 'fav-info' },
+                BV.h('span', { class: 'fav-name' }, lg.name)
+              ),
+              BV.ui.star('league', lg.id)
+            ))
+          )
+        );
+
+        body.replaceChildren(matchSection, teamSection, leagueSection);
+      })
+      .catch(() => {
+        body.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- match.js
+;(() => {
+BV.addStrings({
+  fr: { 'match.notFound': 'Match introuvable.' },
+  en: { 'match.notFound': 'Match not found.' },
+});
+
+BV.register('match', (id) => {
+  const wrap = BV.h('div', { class: 'screen-match' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const header = BV.ui.header('', [], { onBack: () => BV.goBack('matches') });
+  wrap.append(header, body);
+
+  let activeTab = 'summary';
+
+  function badgeFor(match) {
+    if (match.status === 'live') return (match.minute || 0) + "'";
+    if (match.status === 'ht') return BV.t('status.ht');
+    if (match.status === 'ft') {
+      if (match.penalties) return BV.t('status.ft') + ' ' + match.penalties[0] + '-' + match.penalties[1] + ' ' + BV.t('status.pen');
+      if (match.extra_time) return BV.t('status.ft') + ' ' + BV.t('status.et');
+      return BV.t('status.ft');
+    }
+    if (match.status === 'postponed') return BV.t('status.postponed');
+    if (match.status === 'cancelled') return BV.t('status.cancelled');
+    return BV.time.dateTime(match.kick_off_utc);
+  }
+
+  function load() {
+    Promise.all([BV.api.getMatch(id), BV.api.getTeams(), BV.api.getLeagues()])
+      .then(([match, teams, leagues]) => {
+        if (!match) {
+          body.replaceChildren(
+            BV.ui.empty('match.notFound'),
+            BV.h('div', { style: 'text-align:center' },
+              BV.h('button', { type: 'button', class: 'bv-btn', onClick: () => BV.go('matches') }, BV.t('common.back'))
+            )
+          );
+          return;
+        }
+        const teamsById = {};
+        const leaguesById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+        leagues.forEach((l) => { leaguesById[l.id] = l; });
+        const home = teamsById[match.home_team] || { id: match.home_team, name: match.home_name || match.home_team, short: match.home_short || '?', crest: match.home_crest || '' };
+        const away = teamsById[match.away_team] || { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
+        const league = leaguesById[match.league_id] || (match.league_name ? { id: match.league_id, name: match.league_name, emblem: match.league_emblem || '' } : null);
+
+        const scored = match.status === 'live' || match.status === 'ht' || match.status === 'ft';
+        const scoreTxt = scored ? match.score_home + ' - ' + match.score_away : 'vs';
+        const hero = BV.h('div', { class: 'md-hero' },
+          BV.h('div', { class: 'md-meta' }, (league ? league.name + ' · ' : '') + (match.venue || '')),
+          BV.h('div', { class: 'md-grid' },
+            BV.h('button', {
+              type: 'button',
+              class: 'md-side is-link',
+              onClick: () => BV.go('team', match.home_team),
+            }, BV.ui.crest(home, true), BV.h('span', { class: 'md-name' }, home.name)),
+            BV.h('div', { class: 'md-score-box' },
+              BV.h('span', { class: 'md-score num' }, scoreTxt),
+              BV.h('span', { class: match.status === 'live' ? 'bv-badge-live num' : 'bv-badge num' }, badgeFor(match))
+            ),
+            BV.h('button', {
+              type: 'button',
+              class: 'md-side is-link',
+              onClick: () => BV.go('team', match.away_team),
+            }, BV.ui.crest(away, true), BV.h('span', { class: 'md-name' }, away.name))
+          )
+        );
+
+        const panel = BV.h('div', { class: 'md-panel' });
+        const tabDefs = [
+          { id: 'summary', label: BV.t('match.summary') },
+          { id: 'lineups', label: BV.t('match.lineups') },
+          { id: 'stats', label: BV.t('match.stats') },
+          { id: 'table', label: BV.t('match.table') },
+        ];
+
+        function drawTabs() {
+          const tabsNode = BV.ui.tabs(tabDefs, activeTab, (next) => {
+            activeTab = next;
+            drawTabs();
+          });
+          body.replaceChildren(hero, BV.h('div', { class: 'screen' }, tabsNode, panel));
+          if (activeTab === 'summary') panel.replaceChildren(BV.matchTabs.summary(match));
+          else if (activeTab === 'lineups') panel.replaceChildren(BV.matchTabs.lineups(match));
+          else if (activeTab === 'stats') panel.replaceChildren(BV.matchTabs.stats(match));
+          else {
+            panel.replaceChildren(BV.ui.loading());
+            BV.api.getStandings(match.league_id).then((rows) => {
+              panel.replaceChildren(BV.matchTabs.table(rows, teamsById, [match.home_team, match.away_team]));
+            });
+          }
+        }
+
+        const newHeader = BV.ui.header(league ? league.name : 'BolaVex', [BV.ui.star('match', match.id)], {
+          onBack: () => BV.goBack('matches'),
+        });
+        wrap.replaceChildren(newHeader, body);
+        drawTabs();
+      })
+      .catch(() => {
+        body.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- matches.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'matches.searchPlaceholder': 'Équipe ou compétition...',
+    'matches.empty': 'Aucun match trouvé pour ce filtre.',
+  },
+  en: {
+    'matches.searchPlaceholder': 'Team or competition...',
+    'matches.empty': 'No matches found for this filter.',
+  },
+});
+
+let selectedOffset = 0;
+let activeFilter = 'all';
+let searchQuery = '';
+let searchOpen = false;
+
+function dateForOffset(offset) {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+function buildFeatured(match, league, teamsById) {
+  const home = teamsById[match.home_team] || { id: match.home_team, name: match.home_name || match.home_team, short: match.home_short || '?', crest: match.home_crest || '' };
+  const away = teamsById[match.away_team] || { id: match.away_team, name: match.away_name || match.away_team, short: match.away_short || '?', crest: match.away_crest || '' };
+  const scored = match.status === 'live' || match.status === 'ht' || match.status === 'ft';
+  const scoreTxt = scored ? match.score_home + ' - ' + match.score_away : BV.time.hm(match.kick_off_utc);
+  const badgeTxt = match.status === 'live' ? BV.t('status.live') + ' ' + (match.minute || 0) + "'"
+    : match.status === 'ht' ? BV.t('status.ht')
+      : match.status === 'ft' ? BV.t('status.ft') : BV.time.hm(match.kick_off_utc);
+
+  return BV.h('button', {
+    type: 'button',
+    class: 'm-featured',
+    onClick: () => BV.go('match', match.id),
+  },
+  BV.h('div', { class: 'm-featured-top' },
+    BV.h('span', { class: 'm-featured-tag' }, '★ ' + BV.t('common.featured') + ' · ' + (league ? league.name : '')),
+    BV.h('span', { class: match.status === 'live' ? 'bv-badge-live num' : 'bv-badge num' }, badgeTxt)
+  ),
+  BV.h('div', { class: 'm-featured-body' },
+    BV.h('div', { class: 'm-featured-team' },
+      BV.ui.crest(home, true),
+      BV.h('span', { class: 'm-featured-name' }, home.name)
+    ),
+    BV.h('div', { class: 'm-featured-score num' }, scoreTxt),
+    BV.h('div', { class: 'm-featured-team' },
+      BV.ui.crest(away, true),
+      BV.h('span', { class: 'm-featured-name' }, away.name)
+    )
+  )
+  );
+}
+
+BV.register('matches', () => {
+  const wrap = BV.h('div', { class: 'screen-matches' });
+  const listWrap = BV.h('div', { class: 'm-list' }, BV.ui.loading());
+  const dateRow = BV.h('div', { class: 'm-dates' });
+  const filterRow = BV.h('div', { class: 'bv-chips m-filters' });
+  const searchWrap = BV.h('div', { class: 'm-search-wrap' });
+
+  let cached = { matches: [], leagues: [], teamsById: {}, leaguesById: {} };
+
+  function renderDates() {
+    const nodes = [];
+    for (let i = -3; i <= 3; i++) {
+      const d = dateForOffset(i);
+      const lbl = i === 0 ? BV.t('common.today') : BV.time.dayLabel(d);
+      nodes.push(BV.h('button', {
+        type: 'button',
+        class: 'm-day' + (i === selectedOffset ? ' is-active' : ''),
+        'aria-pressed': i === selectedOffset ? 'true' : 'false',
+        onClick() {
+          selectedOffset = i;
+          renderDates();
+          load();
+        },
+      },
+      BV.h('span', { class: 'm-day-lbl' }, lbl),
+      BV.h('span', { class: 'm-day-num num' }, String(d.getDate()))
+      ));
+    }
+    dateRow.replaceChildren(...nodes);
+  }
+
+  function renderFilters() {
+    const liveLbl = BV.h('span', null, BV.h('span', { class: 'bv-dot-live' }), ' ', BV.t('common.live'));
+    const set = (f) => { activeFilter = f; renderFilters(); paintList(); };
+    filterRow.replaceChildren(
+      BV.ui.chip(BV.t('common.all'), activeFilter === 'all', () => set('all')),
+      BV.ui.chip(liveLbl, activeFilter === 'live', () => set('live')),
+      BV.ui.chip(BV.t('common.tv'), activeFilter === 'tv', () => set('tv'))
+    );
+  }
+
+  function renderSearch() {
+    if (!searchOpen) {
+      searchWrap.replaceChildren();
+      return;
+    }
+    const input = BV.h('input', {
+      type: 'search',
+      class: 'm-search',
+      value: searchQuery,
+      placeholder: BV.t('matches.searchPlaceholder'),
+      'aria-label': BV.t('common.search'),
+      onInput(e) {
+        searchQuery = e.target.value;
+        paintList();
+      },
+    });
+    searchWrap.replaceChildren(input);
+  }
+
+  function paintList() {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = cached.matches.filter((m) => {
+      if (activeFilter === 'live' && m.status !== 'live' && m.status !== 'ht') return false;
+      if (activeFilter === 'tv' && (!m.broadcasters || !m.broadcasters.length)) return false;
+      if (q) {
+        const h = cached.teamsById[m.home_team];
+        const a = cached.teamsById[m.away_team];
+        const lg = cached.leaguesById[m.league_id];
+        const hay = [(h && h.name) || m.home_name, (a && a.name) || m.away_name, (lg && lg.name) || m.league_name].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      listWrap.replaceChildren(BV.ui.empty('matches.empty'));
+      return;
+    }
+
+    const featured = filtered.find((m) => m.is_featured);
+    const groups = {};
+    filtered.forEach((m) => {
+      if (featured && m.id === featured.id && !q) return;
+      if (!groups[m.league_id]) groups[m.league_id] = [];
+      groups[m.league_id].push(m);
+    });
+
+    const out = [];
+    if (featured && !q) {
+      out.push(buildFeatured(featured, cached.leaguesById[featured.league_id], cached.teamsById));
+    }
+    const seenLg = {};
+    cached.leagues.forEach((lg) => {
+      if (groups[lg.id] && groups[lg.id].length) {
+        seenLg[lg.id] = true;
+        out.push(BV.ui.leagueGroup(lg, groups[lg.id], cached.teamsById));
+      }
+    });
+    Object.keys(groups).forEach((lgId) => {
+      if (!seenLg[lgId] && groups[lgId].length) {
+        const sample = groups[lgId][0];
+        out.push(BV.ui.leagueGroup({
+          id: lgId,
+          name: sample.league_name || lgId.toUpperCase(),
+          emblem: sample.league_emblem || '',
+        }, groups[lgId], cached.teamsById));
+      }
+    });
+    listWrap.replaceChildren(...out);
+  }
+
+  function load() {
+    listWrap.replaceChildren(BV.ui.loading());
+    const key = BV.time.dayKey(dateForOffset(selectedOffset));
+    Promise.all([BV.api.getMatches(key), BV.api.getLeagues(), BV.api.getTeams()])
+      .then(([matches, leagues, teams]) => {
+        const teamsById = {};
+        const leaguesById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+        leagues.forEach((l) => { leaguesById[l.id] = l; });
+        cached = { matches, leagues, teamsById, leaguesById };
+        paintList();
+      })
+      .catch(() => {
+        listWrap.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  const header = BV.ui.header('BolaVex', [
+    BV.h('button', {
+      type: 'button',
+      class: 'bv-icon-btn',
+      'aria-label': BV.t('common.search'),
+      onClick() {
+        searchOpen = !searchOpen;
+        if (!searchOpen) { searchQuery = ''; paintList(); }
+        renderSearch();
+      },
+    }, '⌕'),
+    BV.h('button', {
+      type: 'button',
+      class: 'bv-icon-btn',
+      'aria-label': BV.t('nav.settings'),
+      onClick: () => BV.go('settings'),
+    }, '☰'),
+  ]);
+
+  renderDates();
+  renderFilters();
+  renderSearch();
+  wrap.append(header, BV.h('div', { class: 'screen' }, dateRow, searchWrap, filterRow, listWrap));
+  load();
+  return wrap;
+});
+
+})();
+// --- news.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'news.title': 'Actualités',
+    'news.empty': 'Aucun article disponible dans cette langue.',
+    'news.transfersCta': 'Mercato & Transferts officiels',
+  },
+  en: {
+    'news.title': 'News',
+    'news.empty': 'No articles available in this language.',
+    'news.transfersCta': 'Official Transfers & Loans',
+  },
+});
+
+function coverArt(idx, small) {
+  const cls = 'nw-cover nw-cover-' + (idx % 3) + (small ? ' nw-cover-sm' : '');
+  return BV.h('div', { class: cls, 'aria-hidden': 'true' },
+    BV.h('div', { class: 'nw-pitch-ring' },
+      BV.h('span', { class: 'nw-pitch-ball' })
+    )
+  );
+}
+
+BV.register('news', () => {
+  const wrap = BV.h('div', { class: 'screen-news' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const langBtn = BV.h('button', {
+    type: 'button',
+    class: 'bv-chip',
+    'aria-label': BV.t('nav.settings'),
+    onClick: () => BV.setLang(BV.lang === 'fr' ? 'en' : 'fr'),
+  }, BV.lang.toUpperCase());
+  const header = BV.ui.header(BV.t('news.title'), [langBtn]);
+  wrap.append(header, body);
+
+  function load() {
+    BV.api.getArticles(BV.lang)
+      .then((articles) => {
+        if (!articles.length) {
+          body.replaceChildren(BV.ui.empty('news.empty'));
+          return;
+        }
+        const lead = articles[0];
+        const rest = articles.slice(1);
+        const leadCard = BV.h('button', {
+          type: 'button',
+          class: 'nw-lead',
+          onClick: () => BV.go('article', lead.id),
+        },
+        coverArt(0, false),
+        BV.h('div', { class: 'nw-lead-body' },
+          lead.tags && lead.tags[0] ? BV.h('span', { class: 'nw-tag' }, lead.tags[0]) : null,
+          BV.h('h2', { class: 'nw-lead-title' }, lead.title),
+          BV.h('div', { class: 'nw-meta' }, BV.time.dateTime(lead.published_at))
+        )
+        );
+
+        const list = rest.map((a, i) => BV.h('button', {
+          type: 'button',
+          class: 'nw-item',
+          onClick: () => BV.go('article', a.id),
+        },
+        coverArt(i + 1, true),
+        BV.h('div', { class: 'nw-item-body' },
+          BV.h('h3', { class: 'nw-item-title' }, a.title),
+          BV.h('div', { class: 'nw-meta' },
+            (a.tags && a.tags[0] ? a.tags[0] + ' · ' : '') + BV.time.dateTime(a.published_at)
+          )
+        )
+        ));
+
+        const trBanner = BV.h('button', {
+          type: 'button',
+          class: 'nw-tr-banner',
+          onClick: () => BV.go('transfers'),
+        },
+        BV.h('span', null, BV.t('news.transfersCta')),
+        BV.h('span', { class: 'nw-tr-accent' }, '→')
+        );
+        body.replaceChildren(trBanner, leadCard, ...list);
+      })
+      .catch(() => {
+        body.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- privacy.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'prv.title': 'Confidentialité',
+    'prv.dataTitle': 'Données collectées',
+    'prv.dataBody': 'BolaVex enregistre uniquement vos préférences locales : langue, favoris, règles d’alertes et rappels.',
+    'prv.pushTitle': 'Notifications et consentement',
+    'prv.pushBody': 'Les notifications ne sont demandées qu’après une action explicite. Vous pouvez les désactiver à tout moment.',
+    'prv.delTitle': 'Supprimer mes données',
+    'prv.delBody': 'Conformément au RGPD, vous pouvez effacer toutes vos données locales en un clic.',
+    'prv.delBtn': 'Effacer mes données locales',
+    'prv.delDone': 'Toutes vos données locales ont été supprimées.',
+  },
+  en: {
+    'prv.title': 'Privacy',
+    'prv.dataTitle': 'Data collected',
+    'prv.dataBody': 'BolaVex stores only your local preferences: language, favorites, alert rules, and reminders.',
+    'prv.pushTitle': 'Notifications and consent',
+    'prv.pushBody': 'Notification permission is requested only after an explicit user action. You can disable it anytime.',
+    'prv.delTitle': 'Delete my data',
+    'prv.delBody': 'Under GDPR, you can erase all your local data from this device at any time.',
+    'prv.delBtn': 'Erase my local data',
+    'prv.delDone': 'All your local data has been erased.',
+  },
+});
+
+BV.register('privacy', () => {
+  const wrap = BV.h('div', { class: 'screen-privacy' });
+  const header = BV.ui.header(BV.t('prv.title'), [], { onBack: () => BV.go('settings') });
+  const status = BV.h('div', { class: 'prv-ok', 'aria-live': 'polite' });
+
+  const body = BV.h('div', { class: 'screen' },
+    BV.h('div', { class: 'bv-card', style: 'margin-top:12px' },
+      BV.h('h2', { class: 'prv-h2', style: 'margin-top:0' }, BV.t('prv.dataTitle')),
+      BV.h('p', { class: 'prv-p' }, BV.t('prv.dataBody')),
+      BV.h('h2', { class: 'prv-h2' }, BV.t('prv.pushTitle')),
+      BV.h('p', { class: 'prv-p' }, BV.t('prv.pushBody')),
+      BV.h('h2', { class: 'prv-h2' }, BV.t('prv.delTitle')),
+      BV.h('p', { class: 'prv-p' }, BV.t('prv.delBody')),
+      BV.h('button', {
+        type: 'button',
+        class: 'bv-btn bv-btn-danger',
+        onClick() {
+          BV.store.reset();
+          BV.reminders.clear();
+          BV.alerts.unsubscribe();
+          status.textContent = BV.t('prv.delDone');
+        },
+      }, BV.t('prv.delBtn')),
+      status
+    )
+  );
+
+  wrap.append(header, body);
+  return wrap;
+});
+
+})();
+// --- settings.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'set.title': 'Réglages',
+    'set.lang': 'Langue',
+    'set.alerts': 'Notifications',
+    'set.alertKickoff': 'Coup d’envoi',
+    'set.alertGoal': 'Buts',
+    'set.alertRed': 'Cartons rouges',
+    'set.alertFt': 'Fin du match',
+    'set.alertLineup': 'Compositions',
+    'set.alertNews': 'Actualités',
+    'set.on': 'Activé',
+    'set.off': 'Désactivé',
+    'set.app': 'Application',
+    'set.tz': 'Fuseau horaire',
+    'set.tzAuto': 'Auto (appareil)',
+    'set.favs': 'Mes favoris',
+    'set.privacy': 'Confidentialité',
+    'set.reset': 'Réinitialiser les données locales',
+    'set.resetAsk': 'Supprimer vos favoris et préférences sur cet appareil ?',
+    'set.confirm': 'Confirmer',
+    'set.cancel': 'Annuler',
+    'set.about': 'À propos',
+    'set.version': 'v1.0',
+  },
+  en: {
+    'set.title': 'Settings',
+    'set.lang': 'Language',
+    'set.alerts': 'Notifications',
+    'set.alertKickoff': 'Kick-off',
+    'set.alertGoal': 'Goals',
+    'set.alertRed': 'Red cards',
+    'set.alertFt': 'Full time',
+    'set.alertLineup': 'Lineups',
+    'set.alertNews': 'News',
+    'set.on': 'On',
+    'set.off': 'Off',
+    'set.app': 'Application',
+    'set.tz': 'Time zone',
+    'set.tzAuto': 'Auto (device)',
+    'set.favs': 'My favorites',
+    'set.privacy': 'Privacy',
+    'set.reset': 'Reset local data',
+    'set.resetAsk': 'Delete your favorites and preferences on this device?',
+    'set.confirm': 'Confirm',
+    'set.cancel': 'Cancel',
+    'set.about': 'About',
+    'set.version': 'v1.0',
+  },
+});
+
+BV.register('settings', () => {
+  const wrap = BV.h('div', { class: 'screen-settings' });
+  const confirmBox = BV.h('div', null);
+  const header = BV.ui.header(BV.t('set.title'), [], { onBack: () => BV.goBack('matches') });
+  const favCount = BV.favs.list('match').length + BV.favs.list('team').length + BV.favs.list('league').length;
+  const rules = BV.alerts.getRules();
+
+  const alertKeys = [
+    ['kickoff', 'set.alertKickoff'],
+    ['goal', 'set.alertGoal'],
+    ['red', 'set.alertRed'],
+    ['ft', 'set.alertFt'],
+    ['lineup', 'set.alertLineup'],
+    ['news', 'set.alertNews'],
+  ];
+
+  function showConfirm(open) {
+    if (!open) { confirmBox.replaceChildren(); return; }
+    confirmBox.replaceChildren(
+      BV.h('div', { class: 'set-confirm' },
+        BV.h('p', null, BV.t('set.resetAsk')),
+        BV.h('div', { class: 'set-confirm-btns' },
+          BV.h('button', {
+            type: 'button',
+            class: 'bv-btn bv-btn-danger',
+            onClick() {
+              BV.store.reset();
+              BV.reminders.clear();
+              BV.alerts.unsubscribe();
+              BV.setLang('fr');
+              showConfirm(false);
+            },
+          }, BV.t('set.confirm')),
+          BV.h('button', { type: 'button', class: 'bv-btn', onClick: () => showConfirm(false) }, BV.t('set.cancel'))
+        )
+      )
+    );
+  }
+
+  const alertRows = alertKeys.map(([key, labelKey]) => {
+    const valEl = BV.h('span', { class: 'set-val' }, rules[key] ? BV.t('set.on') : BV.t('set.off'));
+    return BV.h('button', {
+      type: 'button',
+      class: 'set-row',
+      onClick() {
+        const next = BV.alerts.setRule(key, !BV.alerts.getRules()[key]);
+        valEl.textContent = next[key] ? BV.t('set.on') : BV.t('set.off');
+        if (next[key]) BV.alerts.requestPermission();
+      },
+    }, BV.h('span', null, BV.t(labelKey)), valEl);
+  });
+
+  const body = BV.h('div', { class: 'screen' },
+    BV.h('h2', { class: 'set-sec' }, BV.t('set.lang')),
+    BV.h('div', { class: 'set-lang' },
+      BV.h('button', {
+        type: 'button',
+        class: 'set-lang-btn' + (BV.lang === 'fr' ? ' is-active' : ''),
+        onClick: () => BV.setLang('fr'),
+      }, 'Français'),
+      BV.h('button', {
+        type: 'button',
+        class: 'set-lang-btn' + (BV.lang === 'en' ? ' is-active' : ''),
+        onClick: () => BV.setLang('en'),
+      }, 'English')
+    ),
+    BV.h('h2', { class: 'set-sec' }, BV.t('set.alerts')),
+    BV.h('div', { class: 'set-list' }, alertRows),
+    BV.h('h2', { class: 'set-sec' }, BV.t('set.app')),
+    BV.h('div', { class: 'set-list' },
+      BV.h('div', { class: 'set-row' },
+        BV.h('span', null, BV.t('set.tz')),
+        BV.h('span', { class: 'set-val' }, BV.t('set.tzAuto'))
+      ),
+      BV.h('button', { type: 'button', class: 'set-row', onClick: () => BV.go('favorites') },
+        BV.h('span', null, BV.t('set.favs')),
+        BV.h('span', { class: 'set-val num' }, favCount + ' ›')
+      ),
+      BV.h('button', { type: 'button', class: 'set-row', onClick: () => BV.go('transfers') },
+        BV.h('span', null, BV.t('tr.title')),
+        BV.h('span', { class: 'set-val' }, '›')
+      ),
+      BV.h('button', { type: 'button', class: 'set-row', onClick: () => BV.go('privacy') },
+        BV.h('span', null, BV.t('set.privacy')),
+        BV.h('span', { class: 'set-val' }, '›')
+      ),
+      BV.h('button', { type: 'button', class: 'set-row', onClick: () => showConfirm(true) },
+        BV.h('span', null, BV.t('set.reset'))
+      ),
+      BV.h('div', { class: 'set-row' },
+        BV.h('span', null, BV.t('set.about')),
+        BV.h('span', { class: 'set-val' }, BV.t('set.version'))
+      )
+    ),
+    confirmBox
+  );
+
+  wrap.append(header, body);
+  return wrap;
+});
+
+})();
+// --- standings.js
+;(() => {
+BV.addStrings({
+  fr: { 'standings.title': 'Classement' },
+  en: { 'standings.title': 'Standings' },
+});
+
+BV.register('standings', (leagueId) => {
+  const wrap = BV.h('div', { class: 'screen-standings' });
+  const chips = BV.h('div', { class: 'bv-chips', style: 'margin:10px 0 12px' });
+  const tableWrap = BV.h('div', null, BV.ui.loading());
+  const header = BV.ui.header(BV.t('standings.title'), [], { onBack: () => BV.go('matches') });
+  wrap.append(header, BV.h('div', { class: 'screen' }, chips, tableWrap));
+
+  let activeId = leagueId || null;
+
+  function loadTable(teamsById) {
+    tableWrap.replaceChildren(BV.ui.loading());
+    BV.api.getStandings(activeId)
+      .then((rows) => {
+        tableWrap.replaceChildren(BV.matchTabs.table(rows, teamsById, []));
+      })
+      .catch(() => {
+        tableWrap.replaceChildren(BV.ui.error('state.error', () => loadTable(teamsById)));
+      });
+  }
+
+  function load() {
+    Promise.all([BV.api.getLeagues(), BV.api.getTeams()])
+      .then(([leagues, teams]) => {
+        const teamsById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+        if (!leagues.length) {
+          tableWrap.replaceChildren(BV.ui.empty('match.noTable'));
+          return;
+        }
+        if (!activeId || !leagues.some((l) => l.id === activeId)) {
+          activeId = leagues[0].id;
+        }
+        function drawChips() {
+          chips.replaceChildren(...leagues.map((lg) => BV.ui.chip(lg.name, lg.id === activeId, () => {
+            activeId = lg.id;
+            drawChips();
+            loadTable(teamsById);
+          })));
+        }
+        drawChips();
+        loadTable(teamsById);
+      })
+      .catch(() => {
+        tableWrap.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- team.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'team.title': 'Profil équipe',
+    'team.coach': 'Entraîneur',
+    'team.form': 'Forme récente',
+    'team.next': 'Prochain match',
+    'team.squad': 'Effectif',
+    'team.noSquad': 'Effectif non disponible pour cette équipe.',
+    'team.notFound': 'Équipe introuvable.',
+  },
+  en: {
+    'team.title': 'Team profile',
+    'team.coach': 'Head coach',
+    'team.form': 'Form',
+    'team.next': 'Next match',
+    'team.squad': 'Squad',
+    'team.noSquad': 'Squad list is not available for this team.',
+    'team.notFound': 'Team not found.',
+  },
+});
+
+const SAMPLE_SQUAD = {
+  on: [
+    { n: 1, name: 'P. Garnier', pos: 'GK' },
+    { n: 4, name: 'S. Diarra', pos: 'DEF' },
+    { n: 5, name: 'T. Blanc', pos: 'DEF' },
+    { n: 8, name: 'L. Petit', pos: 'MID' },
+    { n: 10, name: 'K. Sahli', pos: 'MID' },
+    { n: 9, name: 'Y. Benali', pos: 'FWD' },
+    { n: 11, name: 'A. Laurent', pos: 'FWD' },
+  ],
+  rc: [
+    { n: 1, name: 'O. Becker', pos: 'GK' },
+    { n: 4, name: 'F. Vogel', pos: 'DEF' },
+    { n: 5, name: 'H. Lang', pos: 'DEF' },
+    { n: 6, name: 'S. Horn', pos: 'MID' },
+    { n: 8, name: 'R. Wolf', pos: 'MID' },
+    { n: 9, name: 'J. Weber', pos: 'FWD' },
+    { n: 10, name: 'A. Braun', pos: 'FWD' },
+  ],
+  au: [
+    { n: 1, name: 'Y. Mansour', pos: 'GK' },
+    { n: 3, name: 'A. Idrissi', pos: 'DEF' },
+    { n: 6, name: 'M. Toure', pos: 'MID' },
+    { n: 10, name: 'E. Novak', pos: 'MID' },
+    { n: 9, name: 'B. Karimi', pos: 'FWD' },
+  ],
+  pa: [
+    { n: 1, name: 'L. Conti', pos: 'GK' },
+    { n: 2, name: 'G. Moretti', pos: 'DEF' },
+    { n: 8, name: 'D. Ferri', pos: 'MID' },
+    { n: 11, name: 'N. Costa', pos: 'FWD' },
+    { n: 9, name: 'S. Gallo', pos: 'FWD' },
+  ],
+  vs: [
+    { n: 1, name: 'R. Mercier', pos: 'GK' },
+    { n: 4, name: 'J. Simon', pos: 'DEF' },
+    { n: 7, name: 'M. Lefevre', pos: 'MID' },
+    { n: 9, name: 'H. Dupont', pos: 'FWD' },
+  ],
+  lb: [
+    { n: 1, name: 'C. Bennett', pos: 'GK' },
+    { n: 5, name: 'T. Hayes', pos: 'DEF' },
+    { n: 8, name: 'O. Reed', pos: 'MID' },
+    { n: 9, name: 'D. Brooks', pos: 'FWD' },
+  ],
+  hf: [
+    { n: 1, name: 'T. Almeida', pos: 'GK' },
+    { n: 3, name: 'P. Mendes', pos: 'DEF' },
+    { n: 10, name: 'N. Costa', pos: 'MID' },
+    { n: 9, name: 'F. Lopes', pos: 'FWD' },
+  ],
+  sk: [
+    { n: 1, name: 'A. Chevalier', pos: 'GK' },
+    { n: 4, name: 'V. Girard', pos: 'DEF' },
+    { n: 6, name: 'C. Andre', pos: 'MID' },
+    { n: 9, name: 'L. Masson', pos: 'FWD' },
+  ],
+};
+const SAMPLE_FORM = {
+  on: ['W', 'W', 'D', 'W', 'W'],
+  rc: ['W', 'D', 'W', 'L', 'W'],
+  au: ['W', 'L', 'W', 'D', 'W'],
+  pa: ['D', 'W', 'L', 'W', 'D'],
+  vs: ['L', 'W', 'D', 'L', 'W'],
+  lb: ['W', 'L', 'L', 'D', 'W'],
+  hf: ['D', 'L', 'W', 'L', 'D'],
+  sk: ['L', 'D', 'L', 'W', 'L'],
+};
+
+BV.register('team', (id) => {
+  const wrap = BV.h('div', { class: 'screen-team' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const header = BV.ui.header(BV.t('team.title'), [], { onBack: () => BV.go('matches') });
+  wrap.append(header, body);
+
+  function load() {
+    Promise.all([BV.api.getTeam(id), BV.api.getTeams(), BV.api.getMatches(null)])
+      .then(([singleTeam, teams, matches]) => {
+        const team = singleTeam || (teams || []).find((t) => t.id === id) || (teams || [])[0];
+        if (!team) {
+          body.replaceChildren(BV.ui.empty('team.notFound'));
+          return;
+        }
+        const teamsById = {};
+        (teams || []).forEach((t) => { teamsById[t.id] = t; });
+        teamsById[team.id] = team;
+        const nextMatch = (matches || []).find((m) => (
+          (m.home_team === team.id || m.away_team === team.id) && m.status === 'scheduled'
+        ));
+        const form = Array.isArray(team.form) && team.form.length ? team.form : (SAMPLE_FORM[team.id] || []);
+        const squad = Array.isArray(team.squad) && team.squad.length ? team.squad : (SAMPLE_SQUAD[team.id] || []);
+
+        const newHeader = BV.ui.header(BV.t('team.title'), [BV.ui.star('team', team.id)], {
+          onBack: () => BV.goBack('matches'),
+        });
+        wrap.replaceChildren(newHeader, body);
+
+        body.replaceChildren(
+          BV.h('div', { class: 'tm-hero' },
+            BV.ui.crest(team, true),
+            BV.h('h2', { class: 'tm-name' }, team.name),
+            BV.h('div', { class: 'tm-meta' }, BV.t('team.coach') + ': ' + (team.coach || '-') + ' · ' + (team.venue || '-')),
+            BV.h('div', { class: 'tm-form', 'aria-label': BV.t('team.form') },
+              form.map((f) => BV.h('span', { class: 'tm-f' + (f === 'D' ? ' is-d' : f === 'L' ? ' is-l' : '') }, f))
+            )
+          ),
+          nextMatch ? BV.h('section', null,
+            BV.h('h3', { class: 'fav-sec-title' }, BV.t('team.next')),
+            BV.h('div', { class: 'fav-list-card' }, BV.ui.matchCard(nextMatch, teamsById))
+          ) : null,
+          BV.h('section', null,
+            BV.h('h3', { class: 'fav-sec-title' }, BV.t('team.squad')),
+            squad.length
+              ? BV.h('div', { class: 'fav-list-card' },
+                squad.map((p) => BV.h('div', { class: 'tm-squad-row' },
+                  BV.h('span', null, BV.h('span', { class: 'tm-num num' }, String(p.n)), p.name),
+                  BV.h('span', { class: 'tm-pos' }, p.pos)
+                ))
+              )
+              : BV.h('div', { class: 'bv-card' }, BV.ui.empty('team.noSquad'))
+          )
+        );
+      })
+      .catch(() => {
+        body.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- transfers.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'tr.title': 'Transferts',
+    'tr.all': 'Tous',
+    'tr.official': 'Officiel',
+    'tr.loan': 'Prêt',
+    'tr.empty': 'Aucun transfert dans cette catégorie.',
+    'tr.source': 'Source : {s}',
+    'tr.note': 'Les rumeurs ne sont pas présentées comme des accords officiels.',
+  },
+  en: {
+    'tr.title': 'Transfers',
+    'tr.all': 'All',
+    'tr.official': 'Official',
+    'tr.loan': 'Loans',
+    'tr.empty': 'No transfers in this category.',
+    'tr.source': 'Source: {s}',
+    'tr.note': 'Rumors are not displayed as official deals.',
+  },
+});
+
+const SAMPLE_TRANSFERS = [
+  { id: 'tr-1', player: 'K. Sahli', from: 'vs', to: 'on', status: 'official', source: 'Official club release (demo)' },
+  { id: 'tr-2', player: 'N. Costa', from: 'pa', to: 'hf', status: 'loan', source: 'Official league notice (demo)' },
+  { id: 'tr-3', player: 'E. Novak', from: 'lb', to: 'au', status: 'official', source: 'Official club release (demo)' },
+  { id: 'tr-4', player: 'R. Haddad', from: 'sk', to: 'rc', status: 'official', source: 'Official club release (demo)' },
+];
+
+let trFilter = 'all';
+
+BV.register('transfers', () => {
+  const wrap = BV.h('div', { class: 'screen-transfers' });
+  const header = BV.ui.header(BV.t('tr.title'), [], { onBack: () => BV.go('matches') });
+  const chips = BV.h('div', { class: 'bv-chips', style: 'margin:10px 0 12px' });
+  const list = BV.h('div', null, BV.ui.loading());
+  wrap.append(header, BV.h('div', { class: 'screen' }, chips, list));
+
+  function draw(teamsById) {
+    const set = (f) => { trFilter = f; draw(teamsById); };
+    chips.replaceChildren(
+      BV.ui.chip(BV.t('tr.all'), trFilter === 'all', () => set('all')),
+      BV.ui.chip(BV.t('tr.official'), trFilter === 'official', () => set('official')),
+      BV.ui.chip(BV.t('tr.loan'), trFilter === 'loan', () => set('loan'))
+    );
+    const items = SAMPLE_TRANSFERS.filter((it) => trFilter === 'all' || it.status === trFilter);
+    if (!items.length) {
+      list.replaceChildren(BV.ui.empty('tr.empty'));
+      return;
+    }
+    const cards = items.map((it) => {
+      const from = teamsById[it.from] || { name: it.from, short: '?' };
+      const to = teamsById[it.to] || { name: it.to, short: '?' };
+      const badge = it.status === 'loan'
+        ? BV.h('span', { class: 'tr-badge-loan' }, BV.t('tr.loan').toUpperCase())
+        : BV.h('span', { class: 'bv-badge' }, BV.t('tr.official').toUpperCase());
+      return BV.h('div', { class: 'tr-card' },
+        BV.h('div', { class: 'tr-top' }, BV.h('span', { class: 'tr-player' }, it.player), badge),
+        BV.h('div', { class: 'tr-move' },
+          BV.h('button', { type: 'button', class: 'tr-team-btn', onClick: () => BV.go('team', it.from) },
+            BV.ui.crest(from),
+            BV.h('span', null, from.name)
+          ),
+          BV.h('span', { class: 'tr-arrow', 'aria-hidden': 'true' }, '→'),
+          BV.h('button', { type: 'button', class: 'tr-team-btn', onClick: () => BV.go('team', it.to) },
+            BV.ui.crest(to),
+            BV.h('span', null, to.name)
+          )
+        ),
+        BV.h('div', { class: 'tr-source' }, BV.t('tr.source', { s: it.source }))
+      );
+    });
+    list.replaceChildren(...cards, BV.h('div', { class: 'tv-note' }, BV.t('tr.note')));
+  }
+
+  function load() {
+    BV.api.getTeams()
+      .then((teams) => {
+        const teamsById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+        draw(teamsById);
+      })
+      .catch(() => {
+        list.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- tv.js
+;(() => {
+BV.addStrings({
+  fr: {
+    'tv.title': 'Guide TV',
+    'tv.region': 'France',
+    'tv.empty': 'Aucune diffusion prévue aujourd’hui.',
+    'tv.note': 'Seuls les diffuseurs agréés sont listés. Les liens ouvrent la plateforme officielle.',
+    'tv.typeTv': 'TV',
+    'tv.typeStream': 'Streaming',
+  },
+  en: {
+    'tv.title': 'TV Guide',
+    'tv.region': 'France',
+    'tv.empty': 'No broadcasts scheduled for today.',
+    'tv.note': 'Only licensed broadcasters are listed. Links open the official platform.',
+    'tv.typeTv': 'TV',
+    'tv.typeStream': 'Streaming',
+  },
+});
+
+BV.register('tv', () => {
+  const wrap = BV.h('div', { class: 'screen-tv' });
+  const body = BV.h('div', { class: 'screen' }, BV.ui.loading());
+  const header = BV.ui.header(BV.t('tv.title'), [
+    BV.h('span', { class: 'tv-region' }, BV.t('tv.region')),
+  ]);
+  wrap.append(header, body);
+
+  function load() {
+    const today = BV.time.dayKey(new Date());
+    Promise.all([BV.api.getBroadcasts(today), BV.api.getTeams()])
+      .then(([matches, teams]) => {
+        if (!matches.length) {
+          body.replaceChildren(
+            BV.ui.empty('tv.empty'),
+            BV.h('div', { class: 'tv-note' }, BV.t('tv.note'))
+          );
+          return;
+        }
+        const teamsById = {};
+        teams.forEach((t) => { teamsById[t.id] = t; });
+
+        const rows = matches.map((m) => {
+          const h = teamsById[m.home_team] || { name: m.home_team };
+          const a = teamsById[m.away_team] || { name: m.away_team };
+          const chs = (m.broadcasters || []).map((b) => {
+            const typeLbl = b.platform_type === 'streaming' ? BV.t('tv.typeStream') : BV.t('tv.typeTv');
+            return BV.h('a', {
+              class: 'tv-link',
+              href: b.deep_link,
+              target: '_blank',
+              rel: 'noopener',
+            }, b.name + ' · ' + typeLbl + ' ↗');
+          });
+          return BV.h('div', { class: 'tv-row' },
+            BV.h('span', { class: 'tv-time num' }, BV.time.hm(m.kick_off_utc)),
+            BV.h('div', { class: 'tv-body' },
+              BV.h('div', { class: 'tv-match' }, h.name + ' – ' + a.name),
+              BV.h('div', { class: 'tv-channels' }, chs)
+            )
+          );
+        });
+
+        body.replaceChildren(
+          BV.h('div', { style: 'margin-top:12px' }, rows),
+          BV.h('div', { class: 'tv-note' }, BV.t('tv.note'))
+        );
+      })
+      .catch(() => {
+        body.replaceChildren(BV.ui.error('state.error', load));
+      });
+  }
+
+  load();
+  return wrap;
+});
+
+})();
+// --- 90-boot.js
+;(() => {
+let lastHash = '';
+
+function navKey(routeName) {
+  if (routeName === 'match' || routeName === 'standings' || routeName === 'team') return 'matches';
+  if (routeName === 'article' || routeName === 'transfers') return 'news';
+  if (routeName === 'privacy') return 'settings';
+  return routeName;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const { name, id } = BV.parseHash();
+  const fn = BV.routes[name] || BV.routes.matches;
+  const node = fn ? fn(id) : BV.ui.empty('state.empty');
+  app.replaceChildren(node, BV.ui.nav(navKey(name)));
+  const current = window.location.hash || '#matches';
+  if (current !== lastHash) {
+    lastHash = current;
+    window.scrollTo(0, 0);
+  }
+}
+
+BV._render = render;
+document.documentElement.lang = BV.lang;
+window.addEventListener('hashchange', render);
+if (!window.location.hash) {
+  try {
+    window.history.replaceState(null, '', '#matches');
+  } catch (e) { /* safe in sandboxed preview */ }
+}
+render();
+
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+})();</script>
+</body>
+</html>

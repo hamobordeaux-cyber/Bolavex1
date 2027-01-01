@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local Cloudflare Wrangler dev (NEVER commit .dev.vars)
+FOOTBALL_DATA_TOKEN=YOUR_NEW_ROTATED_FOOTBALL_DATA_TOKEN
+GEMINI_API_KEY=YOUR_NEW_ROTATED_GEMINI_API_KEY
+ADMIN_API_SECRET=GENERATE_A_LONG_RANDOM_SECRET
+FIREBASE_SERVICE_ACCOUNT_JSON={"client_email":"...","private_key":"...","token_uri":"https://oauth2.googleapis.com/token"}

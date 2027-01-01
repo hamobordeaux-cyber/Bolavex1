@@ -1,0 +1,14 @@
+name = "bolavex-auto-news"
+main = "index.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["0 */6 * * *"]
+
+# Set secrets before deploying (inside workers/auto-news/):
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put FOOTBALL_DATA_TOKEN
+#   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+#
+# Optional one-off fallback (expires after 1 hour, not recommended for Cron):
+#   npx wrangler secret put FIRESTORE_ADMIN_TOKEN
